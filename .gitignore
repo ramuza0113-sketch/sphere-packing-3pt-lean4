@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 literature/
+_tmp_bv_bundles/
 lean4_formal/.lake/
 paper/*.aux
 paper/*.log

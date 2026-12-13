@@ -18,8 +18,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run standalone zero-float rational certificate verifier
-        run: python verify_sphere_packing_certs.py
+      - name: Run standalone zero-float rational certificate verifiers (pure stdlib)
+        run: |
+          python verify_sphere_packing_certs.py
+          python voronoi_exterior_4_to_7_exact.py
+          python verify_bv3pt_sdd_pure_Q.py
+          python verify_cyclic_certs_pure_Q.py
 
       - name: Install elan and Lean 4 toolchain
         run: |

@@ -1,0 +1,36 @@
+\begin{table}[htbp]
+\centering
+\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$).}
+\label{tab:lattice-records}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{rcccccc}
+\toprule
+$n$ & Optimal lattice & Cohn et al.\ ($d=13$) & $d = 14$ & $d = 15$ & $d = 16$ & Best $\rho$ \\
+\midrule
+$3$ & $0.740480490$ ($A_3$) & $0.740655261$ & $0.740763338$ & $\mathbf{0.740585613}$ & $0.741410015$ & $\pi$ \\
+$4$ & $0.616850275$ ($D_4$) & $0.616858082$ & $0.617122865$ & $0.617245153$ & $0.617010354$ & $\pi$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.484733530$ & $0.482135996$ & $\mathbf{0.480589540}$ & $0.481101135$ & $2199/500$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.383486370$ & $\mathbf{0.376882259}$ & $0.377954608$ & $0.377492867$ & $1159/250$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.309974296$ & $\mathbf{0.301430875}$ & $0.306539949$ & $0.303934529$ & $1017/200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). Note that for lattice packings alone, exact optimality $\Delta_{\mathrm{lat}, n}$ was recently resolved in $n = 9$ by Dutour Sikiri\'c and van Woerden \cite{DutourVanWoerden2025} and announced for $n \in \{10, 11, 12\}$ by G\'eraud-Stewart and Naccache \cite{GeraudNaccache2026}.}
+\label{tab:lattice-highdim}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & Two-point $\Delta_2$ \cite{ACHLT2020} & Fixed $r=1$ ($d=13$) & Scaled $d=13$ & Scaled $d=15$ & Optimal $\rho \in \mathbb{Q}$ \\
+\midrule
+$10$ & $0.147954$ & $0.622912$ & $0.141508$ & $\mathbf{0.140938}$ & $31/5$ \\
+$11$ & $0.111691$ & $0.112593$ & $0.105919$ & $\mathbf{0.105379}$ & $5811/1000$ \\
+$12$ & $0.083776$ & $0.079096$ & $0.079335$ & $\mathbf{0.078862}$ & $3043/500$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+

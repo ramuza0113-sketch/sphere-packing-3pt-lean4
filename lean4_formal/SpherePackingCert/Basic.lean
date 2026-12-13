@@ -868,4 +868,196 @@ theorem latticeThreePoint_sound
     omega
   exact Int.le_trans hPoisson hVmul
 
+-- ============================================================================
+-- Section 6: Coupled Delaunay Circumradius Increment & Multi-Kernel Cyclic Bound
+-- ============================================================================
+
+theorem sq_two_add (A d : Int) :
+    (2 * A + d) * (2 * A + d) = 4 * (A * A) + 4 * (A * d) + d * d := by
+  rw [Int.add_mul, Int.mul_add, Int.mul_add]
+  have h1 : (2 * A) * (2 * A) = 4 * (A * A) := by
+    rw [Int.mul_assoc (2 : Int) A (2 * A), ← Int.mul_assoc A (2 : Int) A,
+        Int.mul_comm A (2 : Int), Int.mul_assoc (2 : Int) A A, ← Int.mul_assoc]
+    rfl
+  have h2 : (2 * A) * d = 2 * (A * d) := by rw [Int.mul_assoc]
+  have h3 : d * (2 * A) = 2 * (A * d) := by
+    rw [Int.mul_comm d (2 * A), Int.mul_assoc]
+  rw [h1, h2, h3]
+  omega
+
+/-- **Theorem 9 (Coupled Acute Delaunay Subface Circumradius Increment Theorem)**:
+    Let `S > 0` be any integer denominator scale, `b < 2 * S` be the scaled squared
+    circumradius of an `h`-site Delaunay simplex `S_h` whose circumcenter `p_{h-1}` lies
+    in `conv(S_h)`, and `c >= b` be the scaled squared circumradius of `S_{h+1} = S_h ∪ {w_{h+1}}`
+    with `rho2 = ||w_{h+1} - p_{h-1}||^2 >= 4 * S - b`, normal component `0 <= eta2 <= rho2`,
+    and equidistance identity `4 * eta2 * (c - b) = (rho2 - b) * (rho2 - b)`.
+    Then `(2 * S - b)^2 <= (4 * S - b) * (c - b)`. -/
+theorem nestedCircumradius_diff_bound
+    (S b c rho2 eta2 : Int)
+    (hS : 0 < S)
+    (hAcute : b < 2 * S)
+    (hStep : b ≤ c)
+    (hDist : 4 * S - b ≤ rho2)
+    (hPyth : eta2 ≤ rho2)
+    (hEq : 4 * eta2 * (c - b) = (rho2 - b) * (rho2 - b)) :
+    (2 * S - b) * (2 * S - b) ≤ (4 * S - b) * (c - b) := by
+  let A := 2 * S - b
+  let B := 4 * S - b
+  let d := rho2 - B
+  have hA : 0 < A := by omega
+  have hB : 0 < B := by omega
+  have hd : 0 ≤ d := by omega
+  have hBA : 0 ≤ B - A := by omega
+  have hPythMul : (rho2 - b) * (rho2 - b) ≤ (4 * rho2) * (c - b) := by
+    have h1 : 0 ≤ (4 * (rho2 - eta2)) * (c - b) := Int.mul_nonneg (by omega) (by omega)
+    have h2 : (4 * (rho2 - eta2)) * (c - b) = (4 * rho2) * (c - b) - (4 * eta2) * (c - b) := by
+      rw [Int.mul_sub (4 : Int) rho2 eta2, Int.sub_mul]
+    rw [← hEq]
+    omega
+  have hBMul : B * ((rho2 - b) * (rho2 - b)) ≤ B * ((4 * rho2) * (c - b)) := by
+    have h1 : 0 ≤ B * ((4 * rho2) * (c - b) - (rho2 - b) * (rho2 - b)) :=
+      Int.mul_nonneg (by omega) (by omega)
+    rw [Int.mul_sub] at h1
+    omega
+  have hrb : rho2 - b = 2 * A + d := by omega
+  have hr : rho2 = B + d := by omega
+  have hPoly : (4 * rho2) * (A * A) ≤ B * ((rho2 - b) * (rho2 - b)) := by
+    rw [hrb, hr, sq_two_add A d]
+    rw [Int.mul_add B (4 * (A * A) + 4 * (A * d)) (d * d),
+        Int.mul_add B (4 * (A * A)) (4 * (A * d))]
+    have hL : (4 * (B + d)) * (A * A) = B * (4 * (A * A)) + A * (4 * (A * d)) := by
+      rw [Int.mul_add (4 : Int) B d, Int.add_mul]
+      have p1 : (4 * B) * (A * A) = B * (4 * (A * A)) := by
+        rw [Int.mul_comm (4 : Int) B, Int.mul_assoc]
+      have p2 : (4 * d) * (A * A) = A * (4 * (A * d)) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      rw [p1, p2]
+    rw [hL]
+    have hTerm1 : A * (4 * (A * d)) ≤ B * (4 * (A * d)) := by
+      have hAd : 0 ≤ 4 * (A * d) := Int.mul_nonneg (by omega) (Int.mul_nonneg (by omega) hd)
+      have hsub : 0 ≤ (B - A) * (4 * (A * d)) := Int.mul_nonneg hBA hAd
+      rw [Int.sub_mul] at hsub
+      omega
+    have hTerm2 : 0 ≤ B * (d * d) := Int.mul_nonneg (by omega) (sq_nonneg d)
+    omega
+  have hChain : (4 * rho2) * (A * A) ≤ (4 * rho2) * (B * (c - b)) := by
+    have hAssoc : B * ((4 * rho2) * (c - b)) = (4 * rho2) * (B * (c - b)) := by
+      rw [← Int.mul_assoc B (4 * rho2) (c - b), Int.mul_comm B (4 * rho2), Int.mul_assoc]
+    rw [← hAssoc]
+    exact Int.le_trans hPoly hBMul
+  have hCancel : 0 ≤ (4 * rho2) * (B * (c - b) - A * A) := by
+    rw [Int.mul_sub]
+    omega
+  have h4Rho_pos : 0 < 4 * rho2 := by omega
+  have hFinal := nonneg_of_pos_mul_nonneg h4Rho_pos hCancel
+  dsimp only [A, B] at hFinal
+  omega
+
+/-- **Theorem 10 (Multi-Kernel Multi-Shell Cyclic Three-Point Sphere-Packing Theorem)**:
+    On any periodic sphere packing of `N > 0` centers per fundamental cell of volume `V >= 0`,
+    combining Poisson summation, `K` cyclic three-point kernels of aggregate cap `capSum`, and
+    `L` spherical-code shell cardinality bounds `M l` (`0 <= D_over_M l`) yields
+    `N * f_hat0 <= V * (P0 + capSum + sum_{l=0}^{L-1} M l * D_over_M l)`. -/
+theorem cyclicThreePoint_sound
+    (N L : Nat) (V f_hat0 P0 capSum : Int)
+    (fPair capPair : Nat → Nat → Int)
+    (M D_over_M : Nat → Int)
+    (inShellL : Nat → Nat → Nat → Bool)
+    (hN : 0 < N)
+    (hV : 0 ≤ V)
+    (hPoisson : (N : Int) * (N : Int) * f_hat0 ≤
+      V * sumRange N (fun i => sumRange N (fun j => fPair i j)))
+    (hDiag : ∀ i, i < N → fPair i i = P0)
+    (hCapSelf : ∀ i, i < N → capPair i i = 0)
+    (hShellSelf : ∀ l i, l < L → i < N → inShellL l i i = false)
+    (hCapRow : ∀ i, i < N → sumRange N (fun j => capPair i j) ≤ capSum)
+    (hShellCard : ∀ l i, l < L → i < N →
+      sumRange N (fun j => if inShellL l i j then (1 : Int) else 0) ≤ M l)
+    (hWeightNn : ∀ l, l < L → 0 ≤ D_over_M l)
+    (hPairDom : ∀ i j, i < N → j < N → i ≠ j →
+      fPair i j ≤ capPair i j +
+        sumRange L (fun l => if inShellL l i j then D_over_M l else 0)) :
+    (N : Int) * f_hat0 ≤ V * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) := by
+  have hZeroShell : ∀ i, i < N →
+      sumRange L (fun l => if inShellL l i i then D_over_M l else 0) = 0 := by
+    intro i hi
+    have hcongr : sumRange L (fun l => if inShellL l i i then D_over_M l else 0) =
+        sumRange L (fun _ => (0 : Int)) := by
+      apply sumRange_congr L
+      intro l hl
+      rw [hShellSelf l i hl hi]
+      rfl
+    rw [hcongr, sumRange_zero L]
+  have hRowDom : ∀ i, i < N →
+      sumRange N (fun j => fPair i j) ≤
+      sumRange N (fun j => if i = j then P0 else 0) +
+      sumRange N (fun j => capPair i j) +
+      sumRange N (fun j => sumRange L (fun l => if inShellL l i j then D_over_M l else 0)) := by
+    intro i hi
+    rw [← sumRange_add, ← sumRange_add]
+    apply sumRange_le_sumRange N
+    intro j hj
+    by_cases hij : i = j
+    · subst hij
+      rw [hDiag i hi, hCapSelf i hi, hZeroShell i hi]
+      simp
+    · simp only [hij, ↓reduceIte, Int.zero_add]
+      exact hPairDom i j hi hj hij
+  have hShellSwap : ∀ i, i < N →
+      sumRange N (fun j => sumRange L (fun l => if inShellL l i j then D_over_M l else 0)) ≤
+      sumRange L (fun l => M l * D_over_M l) := by
+    intro i hi
+    rw [sumRange_comm N L]
+    apply sumRange_le_sumRange L
+    intro l hl
+    have hFactor :
+        sumRange N (fun j => if inShellL l i j then D_over_M l else 0) =
+        sumRange N (fun j => (if inShellL l i j then (1 : Int) else 0) * D_over_M l) := by
+      apply sumRange_congr N
+      intro j _
+      cases inShellL l i j <;> simp
+    rw [hFactor, sumRange_mul_right]
+    have hCard := hShellCard l i hl hi
+    have hW := hWeightNn l hl
+    have hSub : 0 ≤ (M l - sumRange N (fun j => if inShellL l i j then (1 : Int) else 0)) * D_over_M l :=
+      Int.mul_nonneg (by omega) hW
+    rw [Int.sub_mul] at hSub
+    omega
+  have hRowFinal : ∀ i, i < N →
+      sumRange N (fun j => fPair i j) ≤
+      P0 + capSum + sumRange L (fun l => M l * D_over_M l) := by
+    intro i hi
+    have h1 := hRowDom i hi
+    rw [sumRange_ite_eq N i P0 hi] at h1
+    have h2 := hCapRow i hi
+    have h3 := hShellSwap i hi
+    omega
+  have hTot :
+      sumRange N (fun i => sumRange N (fun j => fPair i j)) ≤
+      (N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) := by
+    rw [← sumRange_const N (P0 + capSum + sumRange L (fun l => M l * D_over_M l))]
+    exact sumRange_le_sumRange N hRowFinal
+  have hVmul :
+      V * sumRange N (fun i => sumRange N (fun j => fPair i j)) ≤
+      V * ((N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l))) := by
+    have hdiff : 0 ≤ V * ((N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) -
+        sumRange N (fun i => sumRange N (fun j => fPair i j))) :=
+      Int.mul_nonneg hV (by omega)
+    rw [Int.mul_sub] at hdiff
+    omega
+  have hN2 := Int.le_trans hPoisson hVmul
+  have hCancel : 0 ≤ (N : Int) * (V * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) -
+      (N : Int) * f_hat0) := by
+    rw [Int.mul_sub]
+    have hlhs : (N : Int) * (V * (P0 + capSum + sumRange L (fun l => M l * D_over_M l))) =
+        V * ((N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l))) := by
+      simp only [Int.mul_left_comm]
+    have hrhs : (N : Int) * ((N : Int) * f_hat0) = (N : Int) * (N : Int) * f_hat0 := by
+      simp only [Int.mul_assoc]
+    rw [hlhs, hrhs]
+    omega
+  have hNpos : (0 : Int) < (N : Int) := by omega
+  have hSub := nonneg_of_pos_mul_nonneg hNpos hCancel
+  omega
+
 end SpherePackingCert

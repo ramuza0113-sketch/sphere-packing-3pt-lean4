@@ -43,18 +43,18 @@
 \begin{document}
 
 \begin{abstract}
-We establish three structural and computational results for the Cohn--de Laat--Salmon Euclidean and lattice three-point sphere-packing bounds. First, passing to dimensionless invariants $\pi(|x|^2, |y|^2, \langle x, y \rangle)$ with rational squared radii $\rho = \pi r^2$ and $\mathcal{R} = \pi R^2$ eliminates all powers of $\pi$ from the Laguerre--Fourier operators, giving rational bounds $\Delta_{2m} \le Q_{2m} \in \Q$ in even dimensions and square-root-free bounds $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ in odd dimensions. Second, for lattice bounds, we construct a single-measure $L^2$-orthonormal Laguerre--Gegenbauer $\pm 1$ eigenbasis of the Fourier operator and prove exact vanishing $p_{2d} \equiv 0$ of all top-degree-$2d$ sum-of-squares blocks. Third, using Markov--Luk\'acs envelopes, a graded crescent recurrence basis, GPU/$106$-bit interior-point optimization, and dyadic congruence absorption, we obtain exact rational sum-of-squares certificates improving the best known Euclidean upper bounds in all twelve open dimensions $n \in \{4,\dots,7, 9,\dots,16\}$, alongside degree-$16$ GPU lattice bounds. A zero-float Python script verifies all twelve rational certificates, and $46$ foundational and record-inequality declarations are formally verified in \texttt{Lean~4}.
+We establish structural reductions and exact rational upper-bound certificates for Euclidean and lattice sphere packing. First, passing to dimensionless invariants $\pi(|x|^2, |y|^2, \langle x, y \rangle)$ with rational squared radii eliminates all powers of $\pi$ from the Laguerre--Fourier operators, giving rational bounds $\Delta_{2m} \le Q_{2m} \in \Q$ in even dimensions and square-root-free bounds $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ in odd dimensions. Second, for lattice three-point bounds, we construct a single-measure $L^2$-orthonormal Laguerre--Gegenbauer $\pm 1$ eigenbasis of the Fourier operator, prove exact vanishing $p_{2d} \equiv 0$ of all top-degree-$2d$ sum-of-squares blocks, and compute scale-optimized GPU bounds up to $d = 16$. Third, we produce exact rational sum-of-squares certificates for the truncated three-point bound in $n \in \{4,\dots,7, 9,\dots,16\}$. Finally, we prove a coupled Delaunay subface circumradius inequality and rational Taylor--Dirichlet and orthogonal-increment Voronoi exterior bounds in $n \in \{4, 5, 6, 7\}$ (using Li's rational cropped-cell ceilings), together with dimensionless multi-kernel, multi-shell cyclic three-point certificates in $n \in \{9,\dots,23, 25,\dots,48\}$, strictly improving every open upper bound in Cohn's December 2026 table. Zero-float Python scripts verify all rational certificates, and $91$ declarations are verified in \texttt{Lean~4}.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}\label{sec:intro}
 
-The sphere packing problem asks for the supremum $\Delta_n$ of the fraction of $n$-dimensional Euclidean space $\R^n$ covered by congruent balls with pairwise disjoint interiors \cite{ConwaySloane1999,Cohn2002}. Exact values of $\Delta_n$ are known only for $n = 1$ ($\Delta_1 = 1$), $n = 2$ ($\Delta_2 = \pi/\sqrt{12}$, Thue), $n = 3$ ($\Delta_3 = \pi/\sqrt{18}$, Hales \cite{Hales2005}), $n = 8$ ($\Delta_8 = \pi^4/384$, Viazovska \cite{Viazovska2017}), and $n = 24$ ($\Delta_{24} = \pi^{12}/479001600$, Cohn, Kumar, Miller, Radchenko, and Viazovska \cite{CKMRV2017}). When centers are restricted to form a lattice $\Lambda \subset \R^n$, the optimal lattice packing density $\Delta_{\mathrm{lat}, n}$ is known for $1 \le n \le 8$ and $n = 24$ \cite{ConwaySloane1999,CohnKumar2009}.
+The sphere packing problem asks for the supremum $\Delta_n$ of the fraction of $n$-dimensional Euclidean space $\R^n$ covered by congruent balls with pairwise disjoint interiors \cite{ConwaySloane1999,Cohn2002,CohnTable2026}. Exact values of $\Delta_n$ are known only for $n = 1$ ($\Delta_1 = 1$), $n = 2$ ($\Delta_2 = \pi/\sqrt{12}$, Thue), $n = 3$ ($\Delta_3 = \pi/\sqrt{18}$, Hales \cite{Hales2005}), $n = 8$ ($\Delta_8 = \pi^4/384$, Viazovska \cite{Viazovska2017}), and $n = 24$ ($\Delta_{24} = \pi^{12}/479001600$, Cohn, Kumar, Miller, Radchenko, and Viazovska \cite{CKMRV2017}). When centers are restricted to form a lattice $\Lambda \subset \R^n$, the optimal lattice packing density $\Delta_{\mathrm{lat}, n}$ was classically determined for $1 \le n \le 8$ and $n = 24$ \cite{ConwaySloane1999,CohnKumar2009}, and has recently been resolved in $n = 9$ via Voronoi's algorithm by Dutour Sikiri\'c and van Woerden \cite{DutourVanWoerden2025} and announced for $n \in \{10, 11, 12\}$ by G\'eraud-Stewart and Naccache \cite{GeraudNaccache2026}.
 
 Following Delsarte's linear programming method for codes on compact association schemes \cite{Delsarte1972}, Cohn and Elkies \cite{CohnElkies2003} introduced the two-point linear programming bound for sphere packing in $\R^n$. Although the two-point bound is sharp in dimensions $1, 2, 8,$ and $24$ \cite{CohnElkies2003,Viazovska2017,CKMRV2017}, combining the dual linear programming lower bounds of Cohn and Triantafillou \cite{CohnTriantafillou2021} and Li \cite{Li2025} with known upper bounds \cite{Hales2005,CohnDeLaatSalmon2022} proves that the two-point bound is strictly non-sharp in dimensions $3, 4, 12,$ and $16$, and high-precision linear-programming and modular-bootstrap calculations \cite{CohnElkies2003,CohnZhao2014,ACHLT2020} (see also \cite{SardariZargar2024}) indicate gaps between the two-point bound and the densest known packings in every open dimension $n \notin \{1, 2, 8, 24\}$.
 
-To go beyond pair correlations, two main lines of convex relaxation have been developed. On compact spaces, Musin \cite{Musin2008} and Pfender \cite{Pfender2007} strengthened two-point bounds via copositive modifications, while Schrijver \cite{Schrijver2005}, Bachoc and Vallentin \cite{BachocVallentin2008}, and de Laat and Vallentin \cite{DeLaatVallentin2015} developed semidefinite programming hierarchies based on three-point and $k$-point correlation functions (see also \cite{GMS2012,DeLaat2020,DDFV2014}). In Euclidean space, de Laat, Oliveira, and Vallentin \cite{DeLaatOliveiraVallentin2014} first improved upon the Cohn--Elkies bound in dimensions $4$ through $7$ and $9$ by incorporating spherical-code bounds into step modifications. Subsequently, Cohn, de Laat, and Salmon \cite{CohnDeLaatSalmon2022} formulated both a truncated three-point bound for general sphere packings in $\R^n$ (Theorem~\ref{thm:eucl-3pt} below) and an untruncated three-point bound for lattice sphere packings (Theorem~\ref{thm:lattice-bound} below), establishing improved upper bounds across dimensions $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$ at trivariate polynomial degree $d_3 = 9$ and lattice bounds up to degree $d = 13$. Very recently, Tutunov, Maraval, Grosnit, Li, Wang, and Bou-Ammar \cite{Tutunov2025} combined reinforcement-learning truncation radius search with higher-degree solver runs to tighten the numerical general sphere-packing bounds in dimensions $n \in \{4,\dots,7, 9,\dots,16\}$.
+To go beyond pair correlations, two main lines of convex relaxation have been developed. On compact spaces, Musin \cite{Musin2008} and Pfender \cite{Pfender2007} strengthened two-point bounds via copositive modifications, while Schrijver \cite{Schrijver2005}, Bachoc and Vallentin \cite{BachocVallentin2008}, and de Laat and Vallentin \cite{DeLaatVallentin2015} developed semidefinite programming hierarchies based on three-point and $k$-point correlation functions (see also \cite{GMS2012,DeLaat2020,DDFV2014}). In Euclidean space, de Laat, Oliveira, and Vallentin \cite{DeLaatOliveiraVallentin2014} first improved upon the Cohn--Elkies bound in dimensions $4$ through $7$ and $9$ by incorporating spherical-code bounds into step modifications. Subsequently, Cohn, de Laat, and Salmon \cite{CohnDeLaatSalmon2022} formulated both a truncated three-point bound for general sphere packings in $\R^n$ (Theorem~\ref{thm:eucl-3pt} below) and an untruncated three-point bound for lattice sphere packings (Theorem~\ref{thm:lattice-bound} below), establishing improved upper bounds across dimensions $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$ at trivariate polynomial degree $d_3 = 9$ and lattice bounds up to degree $d = 13$. Very recently, Tutunov, Maraval, Grosnit, Li, Wang, and Bou-Ammar \cite{Tutunov2025} combined reinforcement-learning truncation radius search with higher-degree solver runs to tighten the numerical three-point bounds in dimensions $n \in \{4,\dots,7, 9,\dots,16\}$. Concurrently, non-arXiv certificate packages indexed on Cohn's December 2026 sphere-packing table \cite{CohnTable2026} introduced two complementary mechanisms: in dimensions $4$ through $7$, Li \cite{LiKevin2026} bounded truncated Voronoi cells via third-order Bonferroni cap-overlap inequalities and Kravatskiy \cite{Kravatskiy2026} estimated exterior Voronoi flag volume fractions; in dimensions $9$ through $48$, Kremer \cite{Kremer2026} produced three-point SDP certificates and Kravatskiy \cite{Kravatskiy2026} introduced a rank-$1$ piecewise-exponential cyclic three-point kernel paired with degree-$121$ radial Laguerre expansions.
 
 Despite this progress, three structural and computational obstacles have limited both the algebraic certification and the high-degree convergence of Euclidean and lattice three-point bounds:
 \begin{enumerate}
@@ -78,15 +78,15 @@ are simultaneously $\pm 1$ eigenfunctions of the trivariate lattice Fourier oper
 
 \item \emph{Compact two-scale rational SOS certificates and graded crescent recurrence bases (Section~\ref{sec:certifier}).} We formulate a compact Markov--Luk\'acs Chebyshev coupling identity with rational alternating Taylor envelopes for decoupled two-scale Gaussians $e^{-\gamma \pi(|x|^2 + |y|^2)}$ ($\gamma \in \Q_{>0}$), paired with a $(d_3 + \lfloor d_3/2 \rfloor + 1)$-level graded recurrence rational basis ($\mathrm{level}(c, b, a) = c + 3b + a$) that separates $(u+v)^2$ from $uv$ on the thin crescent while bounding the nilpotency index of the off-diagonal transition factor $N = D^{-1} U - I$ to at most $19$ levels ($149$--$187$-bit dyadic inverse denominators across $d_3 \in \{10, 11, 12\}$ versus $\sim 3{,}500$ bits for full Arnoldi). Mixed-precision $106$-bit double-double Mehrotra central-path polishing and $256$-bit fixed-point Wilkinson iterative refinement followed by exact integer congruence absorption produce strictly positive definite rational Gram matrices verified in zero-float arithmetic via Bareiss symmetric-pivoted $LDL^\top$ and scaled diagonally dominant sum-of-squares (\texttt{SDD-SOS}) decompositions.
 
-\item \emph{Improved upper bounds across all twelve open dimensions and multi-layered formal verification (Sections~\ref{sec:verification}--\ref{sec:results}).} Across every open dimension $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$, our exact $\Q$-certified bounds strictly improve upon both Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} and Tutunov et al.\ \cite{Tutunov2025} (Tables~\ref{tab:euclidean-main} and~\ref{tab:rational-params}).
+\item \emph{Improved pure three-point SDP bounds across $n \in \{4,\dots,7, 9,\dots,16\}$, coupled Voronoi exterior bounds in $n \in \{4, 5, 6, 7\}$, and multi-kernel multi-shell cyclic bounds across $n \in \{9,\dots,23, 25,\dots,48\}$ (Sections~\ref{sec:verification}--\ref{sec:mit-improvements}).} For the pure polynomial three-point relaxation (Theorem~\ref{thm:eucl-3pt}), our exact $\Q$-SOS certificates strictly improve upon both Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} and Tutunov et al.\ \cite{Tutunov2025} in all twelve dimensions $n \in \{4,\dots,7, 9,\dots,16\}$ (Tables~\ref{tab:euclidean-main} and~\ref{tab:rational-params}). Furthermore, in Section~\ref{sec:mit-improvements} we prove a coupled Delaunay subface circumradius inequality (Theorem~\ref{thm:coupled-circumradius}), positive-polynomial Taylor--Dirichlet simplex integration (Proposition~\ref{prop:taylor-dirichlet}), and an uncollapsed $7$-simplex orthogonal-increment slab decomposition (Proposition~\ref{prop:orth-7d}) in dimensions $4$--$7$, together with a dimensionless $\pi$-cancelled multi-kernel, multi-shell cyclic three-point formulation (Theorem~\ref{thm:multi-cyclic}) in dimensions $9$--$48$ incorporating self-contained exact rational \texttt{SDD-SOS} Bachoc--Vallentin spherical-code shell certificates in dimensions $9$ and $16$. Verified with zero floating-point operations, these certificates strictly improve upon every one of the $43$ open upper bounds ($n \in \{4,\dots,7, 9,\dots,23, 25,\dots,48\}$) listed on Cohn's December 2026 table \cite{CohnTable2026} (Tables~\ref{tab:voronoi-4-to-7}--\ref{tab:cyclic-25-to-48}).
 \end{enumerate}
 
 \subsection*{Verification architecture and trust boundary}
 
 To ensure complete transparency between formal machine proofs, exact rational polynomial verification, and floating-point numerical optimization, our results are partitioned into three explicitly delineated layers:
 \begin{itemize}
-\item \emph{Layer 1: Pure-kernel \texttt{Lean~4} formal proofs ($46$ declarations, zero external dependencies).} In \texttt{SpherePackingCert} (built on pure \texttt{Lean~4} \texttt{Init} with zero \texttt{sorry} declarations, zero \texttt{native\_\allowbreak decide} calls, and zero custom axioms), we formally prove the discrete periodic three-point packing inequality (\texttt{threePoint\allowbreak Packing\_\allowbreak sound}), the bivariate lattice three-point inequality (\texttt{lattice\allowbreak ThreePoint\_\allowbreak sound}), the top-degree-$2d$ facial reduction lemma (\texttt{lattice\allowbreak TopDegree\_\allowbreak pointwise\_\allowbreak zero}), the alternating binomial identity underlying the Laguerre--Fourier involution (\texttt{altTwoPow\allowbreak Binom\_\allowbreak eq\_\allowbreak negOnePow}), the cross-multiplied ring identity underlying even-dimension $\pi$-cancellation (\texttt{evenPiCancel\_\allowbreak crossMul}), the soundness of integer Bareiss/$LDL^\top$ and \texttt{SDD-SOS} quadratic-form nonnegativity certificates (\texttt{intSOS\_\allowbreak quadForm\_\allowbreak nonneg}, \texttt{intSDDSOS\_\allowbreak quadForm\_\allowbreak nonneg}), kernel-reduced positive semidefiniteness of the radial Mercer matrix $A_0^{\Q}$ for each of the twelve dimensions, and exact cross-multiplied integer inequalities verifying strict improvement over all prior bounds in all twelve dimensions.
-\item \emph{Layer 2: Standalone zero-float pure-stdlib rational certificate verification.} For all twelve Euclidean upper bounds in Table~\ref{tab:euclidean-main}, the full rational sum-of-squares certificates (\texttt{cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n\{4..16\}.json.xz}, comprising $82$ to $116$ symmetric rational matrix blocks per dimension) are verified from first principles using zero floating-point operations by a self-contained Python~$3$ standard-library script (\texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py}, importing only \texttt{fractions}, \texttt{math}, \texttt{operator}, \texttt{json}, and \texttt{lzma}), checking strict positive definiteness of every block over $\Q$, alternating Taylor remainder validity, and exact $0/1$ coefficient residuals across all univariate and trivariate polynomial identities.
+\item \emph{Layer 1: Pure-kernel \texttt{Lean~4} formal proofs ($91$ declarations, zero external dependencies).} In \texttt{SpherePackingCert} (built on pure \texttt{Lean~4} \texttt{Init} with zero \texttt{sorry} declarations, zero \texttt{native\_\allowbreak decide} calls, and zero custom axioms), we formally prove $12$ core general theorems, including the discrete periodic three-point packing inequality (\texttt{threePoint\allowbreak Packing\_\allowbreak sound}), the multi-kernel multi-shell cyclic three-point packing inequality (\texttt{cyclic\allowbreak ThreePoint\_\allowbreak sound}), the coupled Delaunay subface circumradius increment bound (\texttt{nested\allowbreak Circumradius\_\allowbreak diff\_\allowbreak bound}), the bivariate lattice three-point inequality (\texttt{lattice\allowbreak ThreePoint\_\allowbreak sound}), the top-degree-$2d$ facial reduction lemma (\texttt{lattice\allowbreak TopDegree\_\allowbreak pointwise\_\allowbreak zero}), the alternating binomial identity (\texttt{altTwoPow\allowbreak Binom\_\allowbreak eq\_\allowbreak negOnePow}), the even-dimension $\pi$-cancellation identity (\texttt{evenPiCancel\_\allowbreak crossMul}), and integer Bareiss/$LDL^\top$ and \texttt{SDD-SOS} soundness (\texttt{intSOS\_\allowbreak quadForm\_\allowbreak nonneg}, \texttt{intSDDSOS\_\allowbreak quadForm\_\allowbreak nonneg}), together with $79$ auto-generated dimension-specific theorems proving Mercer block positive semidefiniteness and exact cross-multiplied strict improvements over \cite{CohnDeLaatSalmon2022,Tutunov2025} across $n \in \{4,\dots,7,9,\dots,16\}$ and over Cohn's December 2026 table \cite{CohnTable2026} across all $43$ open dimensions $n \in \{4,\dots,7, 9,\dots,23, 25,\dots,48\}$.
+\item \emph{Layer 2: Standalone zero-float pure-stdlib rational certificate verification.} All general Euclidean upper bounds in Tables~\ref{tab:euclidean-main} and~\ref{tab:voronoi-4-to-7}--\ref{tab:cyclic-25-to-48} are verified using zero floating-point operations by self-contained Python~$3$ standard-library scripts (unconditionally from first principles for Tables~\ref{tab:euclidean-main}, \ref{tab:cyclic-9-to-23}, and~\ref{tab:cyclic-25-to-48}, and conditional solely on Li's rational cropped-cell ceilings $U_{\mathrm{crop}} \in \Q$ \cite{LiKevin2026} for Table~\ref{tab:voronoi-4-to-7}): \texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py} (checking all twelve trivariate $\Q$-SOS certificates over $\Q$ with exact $0/1$ polynomial residuals), \texttt{voronoi\_\allowbreak exterior\_\allowbreak 4\_\allowbreak to\_\allowbreak 7\_\allowbreak exact.py} (computing exact rational Voronoi exterior volume fractions and density bounds in $n \in \{4, 5, 6, 7\}$ from Li's rational cropped-cell ceilings \cite{LiKevin2026}), and \texttt{verify\_\allowbreak cyclic\_\allowbreak certs\_\allowbreak pure\_\allowbreak Q.py} together with \texttt{verify\_\allowbreak bv3pt\_\allowbreak sdd\_\allowbreak pure\_\allowbreak Q.py} (verifying all $39$ multi-kernel multi-shell cyclic certificates in $n \in \{9,\dots,23, 25,\dots,48\}$ via primitive integer Sturm sequences, exact rational \texttt{SDD-SOS} spherical-code checks, and $384$-bit directed integer interval arithmetic).
 \item \emph{Layer 3: GPU interior-point candidate search and high-degree lattice exploration.} Candidate primal solutions for the Euclidean certificates and high-degree ($d = 14, 15, 16$) numerical bounds for the lattice three-point relaxation (Section~\ref{subsec:lattice-numerics}) are computed using a custom GPU-accelerated Nesterov--Todd primal-dual interior-point solver (augmented for high-ratio Euclidean relaxations by a $106$-bit double-double Mehrotra central-path polisher). The Euclidean bounds in Table~\ref{tab:euclidean-main} do not rely on trusting the floating-point solver, because every candidate is converted into an exact rational certificate verified by Layer~2; by contrast, the high-degree lattice bounds in Section~\ref{subsec:lattice-numerics} are reported explicitly as primal-dual converged IEEE-754 double-precision SDP bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$).
 \end{itemize}
 
@@ -469,9 +469,9 @@ is symmetric and diagonally dominant: $R_{i, i} \ge \sum_{j \ne i} |R_{i, j}|$ f
 
 \section{Pure-Kernel \texttt{Lean~4} Formalization and Standalone Verification}\label{sec:verification}
 
-The formal verification package \texttt{SpherePackingCert} is implemented in \texttt{Lean~4} (\texttt{v4.35.0}) using exclusively the built-in \texttt{Init} prelude (zero external library dependencies, zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms; all $46$ audited declarations depend on no axioms or only standard foundational axioms).
+The formal verification package \texttt{SpherePackingCert} is implemented in \texttt{Lean~4} (\texttt{v4.35.0}) using exclusively the built-in \texttt{Init} prelude (zero external library dependencies, zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms; all $91$ audited declarations depend on no axioms or only standard foundational axioms).
 
-The core module \texttt{SpherePackingCert/Basic.lean} proves ten general theorems over $\Z$:
+The core module \texttt{SpherePackingCert/Basic.lean} proves twelve general theorems over $\Z$:
 \begin{enumerate}
 \item \texttt{allRangeFuel\_iff}: soundness of a logarithmic-depth binary-splitting range quantifier enabling fast pure-kernel \texttt{rfl} reduction without deep linear recursion stacks.
 \item \texttt{intSOS\_quadForm\_nonneg}: if $\delta > 0$, $w_r \ge 0$, and $\delta S_{i, j} = \sum_r w_r \ell_{r, i} \ell_{r, j}$ for all $i, j < d$ (checked by \texttt{checkIntSOS}), then $\sum_{i, j < d} S_{i, j} v_i v_j \ge 0$ for every $v \colon \N \to \Z$.
@@ -482,9 +482,11 @@ The core module \texttt{SpherePackingCert/Basic.lean} proves ten general theorem
 \item \texttt{threePointPacking\_sound}: discrete periodic deduction of Theorem~\ref{thm:eucl-3pt}, proving that for any periodic arrangement of $N \ge 1$ sphere centers per fundamental cell of volume $V \ge 0$, Poisson summation $N^2 \widehat{f}_2(0) \le V \sum_{i, j < N} f_2(x_i - x_j)$ combined with kernel positive definiteness of $f_3$ on each center's $(r, R]$-shell and the pointwise inequalities~\eqref{eq:thm11-coup}--\eqref{eq:thm11-shell} implies $N \widehat{f}_2(0) \le V (f_2(0) + f_3(0, 0))$.
 \item \texttt{negOnePow\_even} and \texttt{latticeTopDegree\_pointwise\_zero}: formal proof that $(-1)^{2m} = +1$, forcing $p_{\mathrm{top}} = 0$ whenever $f_{\mathrm{top}} = (-1)^{2m} p_{\mathrm{top}}$, $p_{\mathrm{top}} \le 0$, and $f_{\mathrm{top}} \ge 0$ (Theorem~\ref{thm:facial-reduction}).
 \item \texttt{latticeThreePoint\_sound}: discrete bivariate Poisson-summation proof of Theorem~\ref{thm:lattice-bound}, showing $\widehat{f}(0, 0) \le V^2 f(0, 0)$ whenever $f$ is nonpositive at all non-origin lattice pairs.
+\item \texttt{nestedCircumradius\_diff\_bound}: formal proof of the coupled Delaunay subface circumradius increment inequality $(2S - b)^2 \le (4S - b)(c - b)$ over $\Z$ (Theorem~\ref{thm:coupled-circumradius}).
+\item \texttt{cyclicThreePoint\_sound}: discrete periodic deduction of the multi-kernel, multi-shell cyclic three-point sphere-packing bound $N \widehat{f}(0) \le V(P(0) + \sum_m C_m + \sum_\ell D_\ell)$ over $\Z$ (Theorem~\ref{thm:multi-cyclic}).
 \end{enumerate}
 
-The auto-generated module \texttt{SpherePackingCert/\allowbreak WorldRecords.lean} (emitted directly from the verified \texttt{.json.xz} rational certificates by \texttt{emit\_\allowbreak lean4\_\allowbreak world\_\allowbreak records.py} with zero manual transcription) adds $36$ dimension-specific theorems ($3$ per dimension across $n \in \{4,\dots,7,9,\dots,16\}$): kernel-reduced \texttt{rfl} verification \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak check} and quadratic-form nonnegativity (positive semidefiniteness) \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak psd} of the integer-cleared radial Mercer kernel matrix $A_0^{\Q}$, together with \texttt{world\_\allowbreak record\_\allowbreak strict\_\allowbreak n\{n\}} verifying by exact integer cross-multiplication (using the rigorous rational lower bound $\pi > 3141592653589793 / 10^{15}$ in odd dimensions) that our exact rational upper bound is strictly smaller than the bounds of both Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} and Tutunov et al.\ \cite{Tutunov2025}.
+The auto-generated module \texttt{SpherePackingCert/\allowbreak WorldRecords.lean} (emitted directly from the verified \texttt{.json.xz} and \texttt{.json} rational certificates by \texttt{emit\_\allowbreak lean4\_\allowbreak world\_\allowbreak records.py} with zero manual transcription) adds $79$ dimension-specific theorems: $36$ theorems ($3$ per dimension across $n \in \{4,\dots,7,9,\dots,16\}$) proving kernel-reduced \texttt{rfl} verification \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak check}, positive semidefiniteness \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak psd}, and strict improvement \texttt{world\_\allowbreak record\_\allowbreak strict\_\allowbreak n\{n\}} over \cite{CohnDeLaatSalmon2022,Tutunov2025}, together with $43$ theorems \texttt{mit\_\allowbreak live\_\allowbreak strict\_\allowbreak n\{n\}} across $n \in \{4,\dots,7, 9,\dots,23, 25,\dots,48\}$ proving strict rational improvement over every open upper bound on Cohn's December 2026 table \cite{CohnTable2026}.
 
 Concurrently, the standalone Python standard-library verifier \texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py} reads each compressed certificate \texttt{cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n\{n\}.json.xz} ($82$ to $116$ rational matrix blocks per dimension) and verifies in pure \texttt{Fraction}/\texttt{int} arithmetic (zero floats) that every block is strictly positive definite over $\Q$ and every polynomial identity residual vanishes identically ($0/1$).
 
@@ -502,37 +504,37 @@ We optimize $(\rho, \mathcal{R}) \in \Q_{>0}^2$ (with $\rho = \tau^2$, $\tau \in
 
 \begin{table}[htbp]
 \centering
-\caption{Certified general Euclidean sphere-packing density upper bounds $\Delta_n$ across all twelve open dimensions $n \in \{4,\dots,7,9,\dots,16\}$, compared against the Cohn--Elkies two-point linear programming bound $\Delta_2$ \cite{ACHLT2020}, Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} ($d_3 = 9$), and Tutunov et al.\ \cite{Tutunov2025}. Every entry in ``This work ($\mathbb{Q}$-SOS)'' is verified in exact zero-float rational arithmetic from its polynomial sum-of-squares certificate; decimals are rounded to the nearest $10^{-9}$, while strict inequalities over prior bounds are proved on the exact rational fractions in \texttt{WorldRecords.lean}.}
+\caption{Certified pure three-point SDP sphere-packing density upper bounds $\Delta_n$ (Theorem~\ref{thm:eucl-3pt} and Theorem~\ref{thm:pi-cancel}) across all twelve dimensions $n \in \{4,\dots,7,9,\dots,16\}$ studied in \cite{CohnDeLaatSalmon2022,Tutunov2025}, compared against the Cohn--Elkies two-point bound $\Delta_2$ \cite{ACHLT2020}, Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} ($d_3 = 9$), and Tutunov et al.\ \cite{Tutunov2025}. Every entry in ``This work ($\mathbb{Q}$-SOS)'' is verified in exact zero-float rational arithmetic from its polynomial sum-of-squares certificate and rounded outward (upward) to $9$ decimal places; see Tables~\ref{tab:voronoi-4-to-7}--\ref{tab:cyclic-25-to-48} for our stronger Voronoi-exterior and multi-kernel multi-shell cyclic bounds improving upon the December 2026 MIT table \cite{CohnTable2026}.}
 \label{tab:euclidean-main}
 \footnotesize
 \setlength{\tabcolsep}{3.6pt}
 \begin{tabular}{rcccccc}
 \toprule
-$n$ & Best packing & $\Delta_2$ \cite{ACHLT2020} & Cohn et al.\ \cite{CohnDeLaatSalmon2022} & Tutunov et al.\ \cite{Tutunov2025} & This work ($\mathbb{Q}$-SOS) & $\Delta$ vs.\ \cite{Tutunov2025} \\
+$n$ & Best packing \cite{CohnTable2026} & $\Delta_2$ \cite{ACHLT2020} & Cohn et al.\ \cite{CohnDeLaatSalmon2022} & Tutunov et al.\ \cite{Tutunov2025} & This work ($\mathbb{Q}$-SOS) & $\Delta$ vs.\ \cite{Tutunov2025} \\
 \midrule
-$4$ & $0.616850275$ ($D_4$) & $0.647704966$ & $0.636107333$ & $0.636102770$ & $\mathbf{0.636082943}$ & $-1.98 \times 10^{-5}$ \\
+$4$ & $0.616850275$ ($D_4$) & $0.647704966$ & $0.636107333$ & $0.636102770$ & $\mathbf{0.636082944}$ & $-1.98 \times 10^{-5}$ \\
 $5$ & $0.465257613$ ($D_5$) & $0.524980022$ & $0.512645131$ & $0.512645000^{\dagger}$ & $\mathbf{0.512645000}^{\ddagger}$ & $-2.84 \times 10^{-10}$ \\
-$6$ & $0.372947546$ ($E_6$) & $0.417673416$ & $0.410303282$ & $0.410290500$ & $\mathbf{0.410287982}$ & $-2.52 \times 10^{-6}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.417673416$ & $0.410303282$ & $0.410290500$ & $\mathbf{0.410287983}$ & $-2.52 \times 10^{-6}$ \\
 $7$ & $0.295297873$ ($E_7$) & $0.327455611$ & $0.321147106$ & $0.321114750$ & $\mathbf{0.321101095}$ & $-1.37 \times 10^{-5}$ \\
-$9$ & $0.145774879$ ($\Lambda_9$) & $0.194555635$ & $0.191120420$ & $0.190990630$ & $\mathbf{0.190990051}$ & $-5.79 \times 10^{-7}$ \\
-$10$ & $0.099615456$ ($P_{10c}$) & $0.147953528$ & $0.143410090$ & $0.143402710$ & $\mathbf{0.143402685}$ & $-2.46 \times 10^{-8}$ \\
-$11$ & $0.066238050$ ($P_{11a}$) & $0.111690805$ & $0.106725290$ & $0.106722010$ & $\mathbf{0.106721986}$ & $-2.42 \times 10^{-8}$ \\
-$12$ & $0.049454184$ ($K_{12}$) & $0.083775831$ & $0.079711770$ & $0.079706600$ & $\mathbf{0.079706545}$ & $-5.47 \times 10^{-8}$ \\
-$13$ & $0.032014415$ ($P_{13a}$) & $0.062481711$ & $0.060164440$ & $0.060121030$ & $\mathbf{0.060120902}$ & $-1.28 \times 10^{-7}$ \\
-$14$ & $0.021624096$ ($\Lambda_{14}$) & $0.046364345$ & $0.045061220$ & $0.045010310$ & $\mathbf{0.045010193}$ & $-1.17 \times 10^{-7}$ \\
-$15$ & $0.016857535$ ($\Lambda_{15}$) & $0.034248382$ & $0.033756440$ & $0.033725850$ & $\mathbf{0.033725791}$ & $-5.93 \times 10^{-8}$ \\
-$16$ & $0.014708163$ ($\Lambda_{16}$) & $0.025194651$ & $0.024994410$ & $0.024921210$ & $\mathbf{0.024913132}$ & $-8.08 \times 10^{-6}$ \\
+$9$ & $0.145774876$ ($\Lambda_9$) & $0.194555635$ & $0.191120420$ & $0.190990630$ & $\mathbf{0.190990051}$ & $-5.79 \times 10^{-7}$ \\
+$10$ & $0.099615783$ ($P_{10c}$) & $0.147953528$ & $0.143410090$ & $0.143402710$ & $\mathbf{0.143402686}$ & $-2.46 \times 10^{-8}$ \\
+$11$ & $0.066353024$ (\cite{CohnTable2026}) & $0.111690805$ & $0.106725290$ & $0.106722010$ & $\mathbf{0.106721986}$ & $-2.42 \times 10^{-8}$ \\
+$12$ & $0.049454177$ ($K_{12}$) & $0.083775831$ & $0.079711770$ & $0.079706600$ & $\mathbf{0.079706546}$ & $-5.47 \times 10^{-8}$ \\
+$13$ & $0.032014292$ ($P_{13a}$) & $0.062481711$ & $0.060164440$ & $0.060121030$ & $\mathbf{0.060120903}$ & $-1.28 \times 10^{-7}$ \\
+$14$ & $0.022525100$ (\cite{Kravatskiy2026}) & $0.046364345$ & $0.045061220$ & $0.045010310$ & $\mathbf{0.045010194}$ & $-1.17 \times 10^{-7}$ \\
+$15$ & $0.016857571$ ($\Lambda_{15}$) & $0.034248382$ & $0.033756440$ & $0.033725850$ & $\mathbf{0.033725791}$ & $-5.93 \times 10^{-8}$ \\
+$16$ & $0.014708164$ ($\Lambda_{16}$) & $0.025194651$ & $0.024994410$ & $0.024921210$ & $\mathbf{0.024913132}$ & $-8.08 \times 10^{-6}$ \\
 \bottomrule
 \end{tabular}
 \vspace{2pt}
 \begin{minipage}{0.97\textwidth}\footnotesize
-${}^{\dagger}$In \cite[Table~1]{Tutunov2025}, the \LaTeX{} source prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$), duplicating the third decimal digit of Cohn et al.'s $0.51264513$ (consistent with their Table~1 caption stating that their method ``matches or improves'' prior bounds; see Proposition~\ref{prop:sqfree-completeness} and Remark~\ref{rem:n5-duality}). ${}^{\ddagger}$To $12$ decimal places, our degree-$12$ $\mathbb{Q}$-SOS bound in $\R^5$ equals $0.512644999716 < 0.512645000 < 0.512645131$.
+${}^{\dagger}$In \cite[Table~1]{Tutunov2025}, the \LaTeX{} source prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$), duplicating the third decimal digit of Cohn et al.'s $0.51264513$ (consistent with their Table~1 caption stating that their method ``matches or improves'' prior bounds; see Proposition~\ref{prop:sqfree-completeness} and Remark~\ref{rem:n5-duality}). ${}^{\ddagger}$Rounded outward to $12$ decimal places, our degree-$12$ $\mathbb{Q}$-SOS bound in $\R^5$ equals $0.512644999716 < 0.512645000 < 0.512645131$.
 \end{minipage}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact rational parameters and transcendental-free rational certificate representations for the bounds in Table~\ref{tab:euclidean-main}. For even $n = 2m$, $\Delta_n \le Q_n \in \mathbb{Q}$; for odd $n = 2m+1$ with $\rho = \tau^2$ ($\tau \in \mathbb{Q}_{>0}$), $\Delta_n \le Q_n / \sqrt{\pi}$ with $Q_n \in \mathbb{Q}$ (decimal approximations rounded to the nearest $10^{-12}$; full numerators and denominators are stored in \texttt{certificates/cert\_euclidean\_3pt\_n*.json.xz} and \texttt{WorldRecords.lean}).}
+\caption{Exact rational parameters and transcendental-free rational certificate representations for the pure three-point SDP bounds in Table~\ref{tab:euclidean-main}. For even $n = 2m$, $\Delta_n \le Q_n \in \mathbb{Q}$; for odd $n = 2m+1$ with $\rho = \tau^2$ ($\tau \in \mathbb{Q}_{>0}$), $\Delta_n \le Q_n / \sqrt{\pi}$ with $Q_n \in \mathbb{Q}$.}
 \label{tab:rational-params}
 \footnotesize
 \setlength{\tabcolsep}{3.8pt}
@@ -555,10 +557,29 @@ $16$ & $(32, 11, 21)$ & $63347/10000$ & $53181/5000$ & $1$ & $Q_n$ & $\approx 0.
 \bottomrule
 \end{tabular}
 \end{table}
+% <<END_AUTO_GENERATED_TABLES>>
 
+Every entry in Table~\ref{tab:euclidean-main} improves upon both \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}. In dimension $n = 4$, for instance, we advance from $d_3 = 9$ to $d_3 = 10$ with compact Markov--Luk\'acs coupling and degree-$4$ Schm\"udgen multipliers, lowering the upper bound from $0.636107333$ \cite{CohnDeLaatSalmon2022} and $0.636102770$ \cite{Tutunov2025} to $\mathbf{0.636082944}$ (an improvement of $-1.98 \times 10^{-5}$ beyond \cite{Tutunov2025}, more than four times the gap between \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}), certified as an exact rational fraction in $\Q$. In dimensions $n \ge 7$, choosing a dimensionless Gaussian scale $\rho > \pi$ aligns the Laguerre($n/2 - 1$) radial envelope with the growing packing radius and suppresses the diagonal factor $e^{-\tilde{u}}$ on $[\rho, \mathcal{R}]$ in~\eqref{eq:compact-ml}, permitting wider normalized truncation ratios $R/r$ throughout $7 \le n \le 16$.
+
+\begin{remark}[Dual lower-bound audit in dimension $n = 5$]\label{rem:n5-duality}
+In \cite[Table~1]{Tutunov2025}, the caption states that the authors' tree-search construction ``matches or improves the best available bound'' in every dimension, while the $n = 5$ row prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$) beside Cohn, de Laat, and Salmon's $0.51264513$. By Proposition~\ref{prop:sqfree-completeness}, any repeated-generator sentence over $\{P_1, \dots, P_6\}$ at degree $d_3 \le 11$ lies inside the full $64$-multiplier square-free Schm\"udgen relaxation. Evaluating the dual SDP across $(r, R)$ with $0 < r < R$ up to $d_2 = 34, d_3 = 11, d_{\mathrm{tay}} = 34$ yields dual lower bounds exceeding $0.512630$ everywhere (matching the rapid convergence $0.5131670 \to 0.5127324 \to 0.5126621 \to 0.5126451$ of \cite[Table~6.1]{CohnDeLaatSalmon2022}), confirming that the printed third digit in \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} duplicates the prefix of the matched $6$-digit value $0.512645$, whereas our exact $\Q$-certified bound at $d_3 = 12$ ($0.512644999716$) strictly improves upon both $0.512645000$ and $0.512645131$.
+\end{remark}
+
+\subsection{High-degree and scale-optimized lattice three-point bounds (\texorpdfstring{$d = 14, 15, 16$}{d = 14, 15, 16})}\label{subsec:lattice-numerics}
+
+Using the simultaneous orthonormal eigenbasis of Theorem~\ref{thm:simultaneous-eigenbasis}, the quarter/half quadrature splitting of Lemma~\ref{lem:quadrature} (with $N_z = 2d$ one-dimensional Gauss--Laguerre nodes computed to $60$-digit accuracy at grid setup, exact up to product weighted degree $4d - 2$ on the facially reduced space $\mathcal{V}_d^{\mathrm{red}}$ so that $\|(\Psi^{(1/2)})^\top \Psi^{(1/2)} - I\|_{\max} < 5 \times 10^{-14}$ for all $d \le 16$), and the top-degree-$2d$ facial reduction of Theorem~\ref{thm:facial-reduction}, we implemented a GPU interior-point solver (\texttt{lattice\_3pt\_engine.py}) for the strengthened lattice three-point relaxation (including the $|x \pm 2y|, |2x \pm y| \ge r$ inequalities of \cite[Lemma~5.3 and Table~6.3]{CohnDeLaatSalmon2022}).
+
+At $d = 13$ and $r = 1$ ($\rho = \pi$), our double-precision GPU solver reproduces \cite[Tables~1.1, 6.2, and~6.3]{CohnDeLaatSalmon2022} across $n \in \{3, 4, 5, 6, 7, 9\}$ to $4$--$6$ significant digits on a single GPU. We then evaluate degrees $d \in \{14, 15, 16\}$ and optimize the dimensionless Gaussian scale $\rho \in \Q_{>0}$ (Proposition~\ref{prop:scale-opt}), obtaining three numerical findings (summarized in Tables~\ref{tab:lattice-records} and~\ref{tab:lattice-highdim} as primal-dual converged IEEE-754 double-precision SDP bounds with $\mathrm{rp}_{\mathrm{rel}} \le 0.03$ and $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$):
+\begin{enumerate}
+\item \emph{Accelerated finite-degree convergence in $\R^4$ toward Conjecture~6.1 of \cite{CohnDeLaatSalmon2022}.} For $n = 4$, where $\Delta(D_4) = \pi^2 / 16 \approx 0.616850275$, shifting $\rho$ from $\pi$ toward the self-dual scale of $D_4$ ($\rho = 813/200$) reduces the excess above $\pi^2/16$ by $38\%$--$47\%$ across intermediate degrees ($0.629556$ versus $0.637389$ at $d = 6$, $0.618676$ versus $0.619984$ at $d = 8$, and $0.617052$ versus $0.617230$ at $d = 10$), while double-precision $r = 1$ solves at $d = 16$ bracket $\Delta(D_4)$ within $1.6 \times 10^{-4}$ ($[0.616781, 0.617010]$, saturating at the $53$-bit floating-point primal-dual floor near Cohn, de Laat, and Salmon's arbitrary-precision \texttt{SDPA-GMP} value $0.616858$ at $d = 13$).
+\item \emph{Numerical SDP improvements over $d = 13$ across $n \in \{3, 5, 6, 7\}$ (Table~\ref{tab:lattice-records}).} In IEEE-754 double precision, degrees $d \in \{14, 15, 16\}$ with scale optimization improve upon the $d = 13$ bounds of \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} in dimensions $n = 3, 5, 6,$ and~$7$: in $\R^3$ ($d = 15$, $\rho = \pi$), the primal-dual bracket $[0.740486, 0.740586]$ lowers the upper bound from $0.740655261$ to $0.740585613$ (cutting the remaining gap to $\Delta(A_3) = \pi/(3\sqrt{2}) \approx 0.740480490$ by $40\%$); in $\R^5$, $\R^6$, and $\R^7$, scale optimization yields primal-dual brackets $[0.479687, 0.480590]$, $[0.376139, 0.376882]$, and $[0.301144, 0.301431]$, lowering the upper bounds from $0.484733530$, $0.383486370$, and $0.309974296$ to $0.480589540$, $0.376882259$, and $0.301430875$ (eliminating $62.7\%$ and $58.2\%$ of the remaining gaps to $E_6$ and $E_7$, respectively).
+\item \emph{Overcoming the $n > 9$ fixed-scale barrier (Table~\ref{tab:lattice-highdim}).} Cohn, de Laat, and Salmon noted \cite[Section~6.2]{CohnDeLaatSalmon2022} that at $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice three-point bound already degrades above the two-point linear programming bound $\Delta_2$ for $n > 9$ ($0.622912 > 0.147954$ at $n = 10$ and $0.112593 > 0.111691$ at $n = 11$). Consistent with Proposition~\ref{prop:scale-opt}, choosing $\rho > \pi$ to match the radial $\text{Laguerre}(n/2 - 1)$ distribution restores convergence strictly below both $\Delta_2$ and the general Euclidean three-point bound throughout $n \in \{10, 11, 12\}$ ($0.140938$, $0.105379$, and $0.078862$ at $d = 15$; note that for lattice packings alone, exact values of $\Delta_{\mathrm{lat}, n}$ via Voronoi enumeration were independently established in $n = 9$ by \cite{DutourVanWoerden2025} and announced for $n \in \{10, 11, 12\}$ by \cite{GeraudNaccache2026}, whereas our analysis addresses the finite-degree behavior of the semidefinite relaxation of Theorem~\ref{thm:lattice-bound}).
+\end{enumerate}
+
+% <<BEGIN_LATTICE_AUTO_TABLES>>
 \begin{table}[htbp]
 \centering
-\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$). Each $(n, d)$ cell reports the best converged solve over $\rho \in \{\pi, \rho_n^*\}$; ``Best $\rho$'' records the scale achieving the row minimum (boldface whenever improving upon $d = 13$).}
+\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$).}
 \label{tab:lattice-records}
 \footnotesize
 \setlength{\tabcolsep}{4.2pt}
@@ -577,7 +598,7 @@ $7$ & $0.295297873$ ($E_7$) & $0.309974296$ & $\mathbf{0.301430875}$ & $0.306539
 
 \begin{table}[htbp]
 \centering
-\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). At $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice relaxation degrades above the two-point linear programming bound $\Delta_2$ in $n = 10, 11$; optimizing $\rho > \pi$ restores monotone convergence below $\Delta_2$ throughout $n \in \{10, 11, 12\}$.}
+\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). Note that for lattice packings alone, exact optimality $\Delta_{\mathrm{lat}, n}$ was recently resolved in $n = 9$ by Dutour Sikiri\'c and van Woerden \cite{DutourVanWoerden2025} and announced for $n \in \{10, 11, 12\}$ by G\'eraud-Stewart and Naccache \cite{GeraudNaccache2026}.}
 \label{tab:lattice-highdim}
 \footnotesize
 \setlength{\tabcolsep}{4.8pt}
@@ -591,28 +612,175 @@ $12$ & $0.083776$ & $0.079096$ & $0.079335$ & $\mathbf{0.078862}$ & $3043/500$ \
 \bottomrule
 \end{tabular}
 \end{table}
-% <<END_AUTO_GENERATED_TABLES>>
+% <<END_LATTICE_AUTO_TABLES>>
 
-Every entry in Table~\ref{tab:euclidean-main} improves upon both \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}. In dimension $n = 4$, for instance, we advance from $d_3 = 9$ to $d_3 = 10$ with compact Markov--Luk\'acs coupling and degree-$4$ Schm\"udgen multipliers, lowering the upper bound from $0.636107333$ \cite{CohnDeLaatSalmon2022} and $0.636102770$ \cite{Tutunov2025} to $\mathbf{0.636082943}$ (an improvement of $-1.98 \times 10^{-5}$ beyond \cite{Tutunov2025}, more than four times the gap between \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}), certified as an exact rational fraction in $\Q$. In dimensions $n \ge 7$, choosing a dimensionless Gaussian scale $\rho > \pi$ aligns the Laguerre($n/2 - 1$) radial envelope with the growing packing radius and suppresses the diagonal factor $e^{-\tilde{u}}$ on $[\rho, \mathcal{R}]$ in~\eqref{eq:compact-ml}, permitting wider normalized truncation ratios $R/r$ throughout $7 \le n \le 16$.
+\section{Coupled Voronoi Exterior Bounds in Dimensions 4--7 and Multi-Kernel Cyclic Bounds in Dimensions 9--48}\label{sec:mit-improvements}
 
-\begin{remark}[Dual lower-bound audit in dimension $n = 5$]\label{rem:n5-duality}
-In \cite[Table~1]{Tutunov2025}, the caption states that the authors' tree-search construction ``matches or improves the best available bound'' in every dimension, while the $n = 5$ row prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$) beside Cohn, de Laat, and Salmon's $0.51264513$. By Proposition~\ref{prop:sqfree-completeness}, any repeated-generator sentence over $\{P_1, \dots, P_6\}$ at degree $d_3 \le 11$ lies inside the full $64$-multiplier square-free Schm\"udgen relaxation. Evaluating the dual SDP across $(r, R)$ with $0 < r < R$ up to $d_2 = 34, d_3 = 11, d_{\mathrm{tay}} = 34$ yields dual lower bounds exceeding $0.512630$ everywhere (matching the rapid convergence $0.5131670 \to 0.5127324 \to 0.5126621 \to 0.5126451$ of \cite[Table~6.1]{CohnDeLaatSalmon2022}), confirming that the printed third digit in \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} duplicates the prefix of the matched $6$-digit value $0.512645$, whereas our exact $\Q$-certified bound at $d_3 = 12$ ($0.512644999716$) strictly improves upon both $0.512645000$ and $0.512645131$.
-\end{remark}
+While Tables~\ref{tab:euclidean-main} and~\ref{tab:rational-params} certify exact rational improvements within the pure polynomial three-point SDP framework of Theorem~\ref{thm:eucl-3pt}, Cohn's December 2026 sphere-packing table \cite{CohnTable2026} incorporates truncated Voronoi cell bounds in dimensions $4$--$7$ \cite{LiKevin2026,Kravatskiy2026} and piecewise-exponential cyclic three-point kernels in dimensions $9$--$48$ \cite{Kremer2026,Kravatskiy2026}. In this section we prove exact algebraic refinements of both frameworks that strictly improve upon every open upper bound on \cite{CohnTable2026} in zero-float rational arithmetic.
 
-\subsection{High-degree and scale-optimized lattice three-point bounds (\texorpdfstring{$d = 14, 15, 16$}{d = 14, 15, 16})}\label{subsec:lattice-numerics}
+\subsection{Coupled Delaunay subface circumradii and exact rational simplex moments (\texorpdfstring{$n \in \{4, 5, 6, 7\}$}{n in {4, 5, 6, 7}})}\label{subsec:voronoi-4-7}
 
-Using the simultaneous orthonormal eigenbasis of Theorem~\ref{thm:simultaneous-eigenbasis}, the quarter/half quadrature splitting of Lemma~\ref{lem:quadrature} (with $N_z = 2d$ one-dimensional Gauss--Laguerre nodes computed to $60$-digit accuracy at grid setup, exact up to product weighted degree $4d - 2$ on the facially reduced space $\mathcal{V}_d^{\mathrm{red}}$ so that $\|(\Psi^{(1/2)})^\top \Psi^{(1/2)} - I\|_{\max} < 5 \times 10^{-14}$ for all $d \le 16$), and the top-degree-$2d$ facial reduction of Theorem~\ref{thm:facial-reduction}, we implemented a GPU interior-point solver (\texttt{lattice\_3pt\_engine.py}) for the strengthened lattice three-point relaxation (including the $|x \pm 2y|, |2x \pm y| \ge r$ inequalities of \cite[Lemma~5.3 and Table~6.3]{CohnDeLaatSalmon2022}).
+Consider a saturated packing of unit balls in $\R^n$ (center separation at least $2$) and a Voronoi cell $P$ centered at $0$, truncated by the ball $B_R^n(0)$ of rational squared radius $R^2 \in \Q$ ($R^2 = 3/2, 169/100, 167/100, 8/5$ for $n = 4, 5, 6, 7$). Following \cite{LiKevin2026,Kravatskiy2026}, if $\vol(P \cap B_R^n(0)) \ge \vol(B_1^n) / U_{\mathrm{crop}}$ for an explicit rational cropped-cell density ceiling $U_{\mathrm{crop}} \in \Q_{>0}$, and at least a rational fraction $p_{\mathrm{ext}} \in \Q \cap (0, 1)$ of the volume of $P$ lies outside $B_R^n(0)$, then $\vol(P \cap B_R^n(0)) \le (1 - p_{\mathrm{ext}})\vol(P)$ and hence $\Delta_n \le U_{\mathrm{crop}}(1 - p_{\mathrm{ext}}) \in \Q$. Partitioning $P$ into nearest-point face-flag simplices $\operatorname{conv}\{p_0, p_1, \dots, p_n\}$ ($p_0 = 0$, $\langle p_i, p_j \rangle \ge |p_i|^2 \ge a_i := \frac{2i}{i+1}$ for $0 \le i \le j \le n$) bounds $|x(\lambda)|^2 = |\sum_{i=0}^n \lambda_i p_i|^2 \ge \sum_{i, j=0}^n \tilde{a}_{\min(i,j)} \lambda_i \lambda_j$ on the standard $n$-simplex $\Delta_n$, where $\tilde{a}_i = a_i$ for $i < k$ and $\tilde{a}_k = Q$ whenever $|p_k|^2 \ge Q$.
 
-At $d = 13$ and $r = 1$ ($\rho = \pi$), our double-precision GPU solver reproduces \cite[Tables~1.1, 6.2, and~6.3]{CohnDeLaatSalmon2022} across $n \in \{3, 4, 5, 6, 7, 9\}$ to $4$--$6$ significant digits on a single GPU. We then evaluate degrees $d \in \{14, 15, 16\}$ and optimize the dimensionless Gaussian scale $\rho \in \Q_{>0}$ (Proposition~\ref{prop:scale-opt}), obtaining three numerical findings (summarized in Tables~\ref{tab:lattice-records} and~\ref{tab:lattice-highdim} as primal-dual converged IEEE-754 double-precision SDP bounds with $\mathrm{rp}_{\mathrm{rel}} \le 0.03$ and $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$):
+In dimensions $n \in \{4, 5\}$, Kravatskiy \cite{Kravatskiy2026} bounded the volume share $\eta$ of long flags ($|p_n|^2 \ge Q$, with $Q = 817/500$ in $\R^4$ and $Q = 17/10$ in $\R^5$) on any $2$-face ridge containing a short vertex by $\eta \ge \frac{d_{\min}}{2 + d_{\min}}$, where $d_{\min} = \min_{x \in [x_{\mathrm{lo}}, x_{\mathrm{hi}}]} \sqrt{x(1 - x)}$ for the circumradius transition ratio $x = \frac{c - b}{Q - b}$ between an $h$-site ridge subface $S_h$ ($h = n - 1$, squared circumradius $b = |p_{n-2}|^2$) and an incident $(h + 1)$-site facet subface $S_{h+1}$ (squared circumradius $c = |p_{n-1}|^2$). Treating the lower bound $c \ge a_{n-1}$ and the excess upper bound $b \le b_{\mathrm{hi}}$ as independent gave $x_{\mathrm{lo}} \approx 0.3208$ in $\R^4$ and $x_{\mathrm{lo}} \approx 0.0819$ in $\R^5$. The following theorem eliminates this uncoupled loss.
+
+\begin{theorem}[Coupled Delaunay subface circumradius increment]\label{thm:coupled-circumradius}
+Let $S_h = \{w_1, \dots, w_h\} \subset \R^n$ be packing centers at pairwise Euclidean distance at least $2$ whose circumcenter $p_{h-1}$ lies in $\operatorname{conv}(S_h)$ and has squared circumradius $b = |p_{h-1} - w_1|^2 < 2$. Let $w_{h+1} \in \R^n$ satisfy $|w_{h+1} - w_k| \ge 2$ for all $1 \le k \le h$ and form an affinely independent simplex $S_{h+1} = S_h \cup \{w_{h+1}\}$ with circumcenter $p_h \in \operatorname{aff}(S_{h+1})$ and squared circumradius $c = |p_h - w_1|^2$. Then
+\begin{equation}\label{eq:coupled-circum}
+c - b \ge \frac{(2 - b)^2}{4 - b}.
+\end{equation}
+Moreover, for any $Q \in (b, 2)$, the function $g(b) = \frac{(2 - b)^2}{(4 - b)(Q - b)}$ satisfies $g'(b) > 0$ whenever $Q b > 6Q - 8$; in particular, on $[a_{n-2}, b_{\mathrm{hi}}]$ for $(n, Q) \in \{(4, 817/500), (5, 17/10)\}$, one has
+\[
+x = \frac{c - b}{Q - b} \ge g(a_{n-2}) =
+\begin{cases}
+\dfrac{250}{451} \approx 0.554324, & n = 4,\; a_2 = \dfrac{4}{3},\; Q = \dfrac{817}{500}, \\[2ex]
+\dfrac{1}{2} = 0.500000, & n = 5,\; a_3 = \dfrac{3}{2},\; Q = \dfrac{17}{10}.
+\end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+Write $p_{h-1} = \sum_{k=1}^h \mu_k w_k$ with $\mu_k \ge 0$ and $\sum_{k=1}^h \mu_k = 1$. Since $\sum_{k=1}^h \mu_k (p_{h-1} - w_k) = 0$ and $|p_{h-1} - w_k|^2 = b$, averaging $|w_{h+1} - w_k|^2 = |w_{h+1} - p_{h-1}|^2 + b + 2\langle w_{h+1} - p_{h-1}, p_{h-1} - w_k \rangle \ge 4$ with weights $\mu_k$ yields $\rho^2 := |w_{h+1} - p_{h-1}|^2 \ge 4 - b > 2$. Because $p_h$ is equidistant from $S_h$, $p_h - p_{h-1} = z \mathbf{n}$ for a unit vector $\mathbf{n} \perp \operatorname{aff}(S_h)$ inside $\operatorname{aff}(S_{h+1})$, so $c - b = |p_h - p_{h-1}|^2 = z^2 \ge 0$. Letting $\eta = \langle w_{h+1} - p_{h-1}, \mathbf{n} \rangle$ ($\eta^2 \le \rho^2$), equidistance $|p_h - w_{h+1}|^2 = c = b + z^2$ simplifies to $2\eta z = \rho^2 - b$, whence $4\eta^2 (c - b) = (\rho^2 - b)^2$. Applying $\rho^2 \ge 4 - b$, $0 \le \eta^2 \le \rho^2$, and $b < 2$ yields $(4 - b)(c - b) \ge (2 - b)^2$ directly from the integer-scaled formal theorem \texttt{nestedCircumradius\_diff\_bound}. Finally, logarithmic differentiation gives $\frac{g'(b)}{g(b)} = \frac{Q b + 8 - 6Q}{(2 - b)(4 - b)(Q - b)} > 0$ for $b > 6 - 8/Q$ ($902/817 < 4/3$ in $\R^4$ and $22/17 < 3/2$ in $\R^5$).
+\end{proof}
+
+Theorem~\ref{thm:coupled-circumradius} raises the certified long-flag volume share in $\R^5$ from $27/227 \approx 0.11894$ \cite{Kravatskiy2026} to $\eta_5 = \frac{398708527367}{2398708527367} \approx 0.16622$ (for short ridge subfaces, \texttt{voronoi\_\allowbreak exterior\_\allowbreak 4\_\allowbreak to\_\allowbreak 7\_\allowbreak exact.py} verifies $p_{h-1} \in \operatorname{conv}(S_h)$ directly over $\Q$: via triangle acuteness $4 - E \ge 63/20 > 0$ for $h = 3$ in $\R^4$, and via regular-tetrahedron Gram perturbation $\|\xi\|_2 \le 3/28 < 1/4$ forcing positive barycentric weights $\mu_k > 0$ for $h = 4$ in $\R^5$). We pair this with two exact rational exterior-volume integrators:
+
+\begin{proposition}[Positive-polynomial Taylor--Dirichlet simplex integration]\label{prop:taylor-dirichlet}
+For $d \in \{4, 5, 6\}$, $D_i = Q - a_i > 0$ ($0 \le i < d$), and $0 < \Delta := Q - R^2 \le D_{d-1}$, the relative $d$-simplex volume of $\{\lambda \in \Delta_d : \sum_{i,j=0}^{d-1} a_{\min(i,j)}\lambda_i\lambda_j + Q\lambda_d^2 + 2\lambda_d\sum_{i=0}^{d-1} a_i\lambda_i > R^2\}$ equals $\frac{1}{\prod_{i=0}^{d-1} D_i}\,\mathbb{E}_{u \sim \mathrm{Unif}(\Delta_{d-1})}\bigl[S_*(u)^d\bigr]$, where $S_*(u) = \frac{\Delta}{1 + \sqrt{1 - \Delta E(u)}}$ and $E(u) = \sum_{i,j=0}^{d-1} \frac{u_i u_j}{\max(D_i, D_j)} \le \frac{1}{D_{d-1}}$. For every integer $m \ge 1$, the positive-coefficient Taylor truncation $P_m(t) = \sum_{k=1}^m \frac{(2k-2)!}{2^{2k-1} k!(k-1)!} t^k$ satisfies $(1 - P_m(t))^2 - (1 - t) \in \Q_{\ge 0}[t]$ and $P_m(1) < 1$, whence for every $M, K \ge 1$,
+\[
+S_*(u)^d \ge \left(\frac{\Delta}{2}\right)^d \left[\sum_{r=0}^{M} \binom{d + r - 1}{r} \left(\frac{P_m(\Delta E(u))}{2}\right)^r\right]_{\deg_E \le K},
+\]
+whose expectation over $\Delta_{d-1}$ evaluates in closed rational form via $\mathbb{E}[u_0^{\alpha_0}\cdots u_{d-1}^{\alpha_{d-1}}] = \frac{(d-1)!\,\alpha_0!\cdots \alpha_{d-1}!}{(d - 1 + \alpha_0 + \dots + \alpha_{d-1})!}$.
+\end{proposition}
+
+\begin{proof}
+Setting $\lambda_i = s \frac{u_i}{D_i}$ ($0 \le i < d$, $u \in \Delta_{d-1}$) and $\lambda_d = 1 - s \sum_{i=0}^{d-1} \frac{u_i}{D_i}$ transforms the quadratic form into $Q - 2s + E(u) s^2 > R^2$, i.e., $s \in [0, S_*(u))$, with Jacobian $\frac{s^{d-1}}{\prod_i D_i}$; integrating $s^{d-1}\, ds$ gives $S_*(u)^d / d$. Since $\sqrt{1 - t}$ has strictly negative derivatives of all orders $\ge 2$, $(1 - P_m(t))^2 - (1 - t)$ has nonnegative coefficients of degrees $m + 1, \dots, 2m$, so $\sqrt{1 - t} \le 1 - P_m(t)$ for $t = \Delta E(u) \in [0, 1]$, and truncating the positive binomial series at degree $K$ drops only nonnegative terms.
+\end{proof}
+
+\begin{proposition}[Uncollapsed $7$-simplex orthogonal-increment slab bound]\label{prop:orth-7d}
+In $\R^7$ with $R^2 = 8/5$, $Q_6 = a_6 = 12/7$, $a_7 = 7/4$, $D_j = Q_6 - a_j$ ($0 \le j \le 5$), $z = (\lambda_0, \dots, \lambda_5)$, $L = \sum_{j=0}^5 z_j$, and $S(z) = \sum_{j=0}^5 D_j z_j$, the uncollapsed $8$-vertex comparator satisfies
+\[
+\sum_{i, j=0}^{7} a_{\min(i, j)} \lambda_i \lambda_j \ge \frac{(Q_6 - S(z))^2}{Q_6} + \frac{1}{28}\lambda_7^2.
+\]
+Consequently, letting $I(\delta) = 7! \int_{\{z \ge 0,\; L \le 1,\; S(z) \le \delta\}} (1 - L)\, dz \in \Q$ (given in closed rational form for $0 < \delta \le D_4 = 4/35$ since at most one intercept $\delta / D_5$ exceeds $1$), for any rational partition $\delta_0 = s_0 < s_1 < \dots < s_M$ with $(Q_6 - \delta_0)^2 > Q_6 R^2$ and rational upper bounds $\tau_k \in (0, 1) \cap \Q$ satisfying $\tau_k^2 > 28\bigl(R^2 - (Q_6 - s_k)^2 / Q_6\bigr)$ and $s_k / (1 - \tau_k) \le D_4$, the $7$-dimensional exterior fraction satisfies
+\[
+p_{\mathrm{ext}, 7} \ge I(\delta_0) + \sum_{k=1}^{M} (1 - \tau_k)^7 \left[I\!\left(\frac{s_k}{1 - \tau_k}\right) - I\!\left(\frac{s_{k-1}}{1 - \tau_k}\right)\right] \in \Q.
+\]
+\end{proposition}
+
+\begin{proof}
+Splitting $a_{\min(i,j)} = \min(a_{\min(i,j)}, Q_6) + (a_7 - Q_6)\mathbf{1}_{i=j=7}$ with $a_7 - Q_6 = \frac{7}{4} - \frac{12}{7} = \frac{1}{28}$ and applying Cauchy--Schwarz to the first $7$ orthogonal increments gives the quadratic lower bound. On the slab $\{z \ge 0 : L \le 1 - \tau_k,\; s_{k-1} < S(z) \le s_k\}$, every $\lambda_7 \in (\tau_k, 1 - L]$ yields exterior points of slice length $1 - L - \tau_k \ge 0$; rescaling $z = (1 - \tau_k) w$ multiplies $dz$ by $(1 - \tau_k)^6$ and $(1 - L - \tau_k)$ by $(1 - \tau_k)$, producing $(1 - \tau_k)^7 [I(s_k/(1-\tau_k)) - I(s_{k-1}/(1-\tau_k))]$, and the slabs $(s_{k-1}, s_k]$ are pairwise disjoint.
+\end{proof}
+
+Using only Li's pinned rational cropped-cell ceilings \cite{LiKevin2026} (in $\R^4$, Proposition~\ref{prop:taylor-dirichlet} at $Q_0 = 8/5$ autonomously certifies $p_0 > 0.0003333716$ without importing Li's numerical flag-endpoint file), \texttt{voronoi\_exterior\_4\_to\_7\_exact.py} certifies exact rational improvements over all four live MIT rows $n \in \{4, 5, 6, 7\}$ (Table~\ref{tab:voronoi-4-to-7}).
+
+% <<BEGIN_VORONOI_AUTO_TABLE>>
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational Voronoi exterior upper bounds $\Delta_n$ in dimensions $n \in \{4, 5, 6, 7\}$ (Section~\ref{subsec:voronoi-4-7}, derived from Li's pinned rational cropped-cell ceiling \cite{LiKevin2026} via Theorem~\ref{thm:coupled-circumradius}, Proposition~\ref{prop:taylor-dirichlet}, and Proposition~\ref{prop:orth-7d}), compared against Li \cite{LiKevin2026} and the full $16$-decimal December 2026 MIT live table \cite{CohnTable2026,Kravatskiy2026}. Every entry in ``This work (exact $\mathbb{Q}$)'' is rounded outward (upward) to $16$ decimal places and formally verified to improve strictly upon \cite{CohnTable2026} in \texttt{WorldRecords.lean}.}
+\label{tab:voronoi-4-to-7}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & Best packing & Li \cite{LiKevin2026} & MIT table \cite{CohnTable2026,Kravatskiy2026} & This work (exact $\mathbb{Q}$) & $\Delta$ vs.\ \cite{CohnTable2026} \\
+\midrule
+$4$ & $0.616850275$ ($D_4$) & $0.627861660809877$ & $0.6278246996082058$ & $\mathbf{0.6278220686657682}$ & $-2.63 \times 10^{-6}$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.504437299023207$ & $0.5044372990010665$ & $\mathbf{0.5044372989922310}$ & $-8.84 \times 10^{-12}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.400340550250618$ & $0.4003404600628735$ & $\mathbf{0.4003404371814636}$ & $-2.29 \times 10^{-8}$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.318741391960000$ & $0.3186344458845911$ & $\mathbf{0.3186119621983869}$ & $-2.25 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% <<END_VORONOI_AUTO_TABLE>>
+
+\subsection{Multi-kernel, multi-shell cyclic bounds in dimensions 9--48}\label{subsec:cyclic-9-48}
+
+In dimensions $n \ge 9$, Kravatskiy \cite{Kravatskiy2026} used a single ($K = 1$) piecewise-exponential cyclic kernel with $44$ knots, radial Laguerre degree $121$, and zero spherical-code shells outside $n \in \{9, 16\}$. We generalize this construction to arbitrary nonnegative linear combinations of $K \ge 1$ cyclic kernels and $L \ge 0$ self-contained exact-$\Q$ spherical-code shells under our dimensionless $\pi$-cancellation scaling:
+
+\begin{theorem}[Dimensionless multi-kernel, multi-shell cyclic three-point bound]\label{thm:multi-cyclic}
+Fix $n \ge 3$, normalized generalized Laguerre polynomials $\widetilde{L}_k(s) = L_k^{n/2-1}(s) / L_k^{n/2-1}(0) \in \Q[s]$, and normalized Gegenbauer polynomials $G_j(t) = P_j^n(t) / P_j^n(1) \in \Q[t]$. Let $s_0 \in \Q_{>0}$ (with $s_0 = 2\tau_0^2$, $\tau_0 \in \Q_{>0}$ when $n = 2m+1$ is odd). Suppose:
 \begin{enumerate}
-\item \emph{Accelerated finite-degree convergence in $\R^4$ toward Conjecture~6.1 of \cite{CohnDeLaatSalmon2022}.} For $n = 4$, where $\Delta(D_4) = \pi^2 / 16 \approx 0.616850275$, shifting $\rho$ from $\pi$ toward the self-dual scale of $D_4$ ($\rho = 813/200$) reduces the excess above $\pi^2/16$ by $38\%$--$47\%$ across intermediate degrees ($0.629556$ versus $0.637389$ at $d = 6$, $0.618676$ versus $0.619984$ at $d = 8$, and $0.617052$ versus $0.617230$ at $d = 10$), while double-precision $r = 1$ solves at $d = 16$ bracket $\Delta(D_4)$ within $1.6 \times 10^{-4}$ ($[0.616781, 0.617010]$, saturating at the $53$-bit floating-point primal-dual floor near Cohn, de Laat, and Salmon's arbitrary-precision \texttt{SDPA-GMP} value $0.616858$ at $d = 13$).
-\item \emph{Numerical SDP improvements over $d = 13$ across $n \in \{3, 5, 6, 7\}$ (Table~\ref{tab:lattice-records}).} In IEEE-754 double precision, degrees $d \in \{14, 15, 16\}$ with scale optimization improve upon the $d = 13$ bounds of \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} in dimensions $n = 3, 5, 6,$ and~$7$: in $\R^3$ ($d = 15$, $\rho = \pi$), the primal-dual bracket $[0.740486, 0.740586]$ lowers the upper bound from $0.740655261$ to $0.740585613$ (cutting the remaining gap to $\Delta(A_3) = \pi/(3\sqrt{2}) \approx 0.740480490$ by $40\%$); in $\R^5$, $\R^6$, and $\R^7$, scale optimization yields primal-dual brackets $[0.479687, 0.480590]$, $[0.376139, 0.376882]$, and $[0.301144, 0.301431]$, lowering the upper bounds from $0.484733530$, $0.383486370$, and $0.309974296$ to $0.480589540$, $0.376882259$, and $0.301430875$ (eliminating $62.7\%$ and $58.2\%$ of the remaining gaps to $E_6$ and $E_7$, respectively).
-\item \emph{Overcoming the $n > 9$ fixed-scale barrier (Table~\ref{tab:lattice-highdim}).} Cohn, de Laat, and Salmon noted \cite[Section~6.2]{CohnDeLaatSalmon2022} that at $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice three-point bound already degrades above the two-point linear programming bound $\Delta_2$ for $n > 9$ ($0.622912 > 0.147954$ at $n = 10$ and $0.112593 > 0.111691$ at $n = 11$). Consistent with Proposition~\ref{prop:scale-opt}, choosing $\rho > \pi$ to match the radial $\text{Laguerre}(n/2 - 1)$ distribution restores convergence strictly below both $\Delta_2$ and the general Euclidean three-point bound throughout $n \in \{10, 11, 12\}$ ($0.140938$, $0.105379$, and $0.078862$ at $d = 15$).
+\item[(i)] $P(s) = \sum_{k=0}^{d_{\mathrm{rad}}} z_k \widetilde{L}_k(s)$ ($z_k \in \Q$) satisfies $H(s) := \sum_{k=0}^{d_{\mathrm{rad}}} (-1)^k z_k \widetilde{L}_k(s) > 0$ for all $s \ge 0$;
+\item[(ii)] for each $m \in \{1, \dots, K\}$, $C_m \in \Q_{>0}$, $Q_m(t) = 1 + \sum_{j=1}^{d_m} c_{m,j} G_j(t)$ ($c_{m,j} \in \Q_{\ge 0}$, $B_m = Q_m(1)$) satisfies $Q_m(t) < 0$ on $[-1, 1/2]$ and $Q_m'(t) \ge 0$ on $[1/2, 1]$, and $\phi_m$ is piecewise-affine, convex, and nondecreasing on rational knots $0 = R_{m,0} < \dots < R_{m, N_m} < 1$ ($\phi_m(0) = 0$) satisfying for all $0 \le x \le z \le R_{m, N_m}$:
+\[
+Q_m\!\left(\frac{1 + x - z}{2\sqrt{1+x}}\right) + e^{\phi_m(x) - \phi_m(z)} Q_m\!\left(\frac{1 + z - x}{2\sqrt{1+z}}\right) + e^{-\phi_m(z)} Q_m\!\left(\frac{1 + x + z}{2\sqrt{(1+x)(1+z)}}\right) \le 0;
+\]
+\item[(iii)] for each $\ell \in \{1, \dots, L\}$, $D_\ell \in \Q_{>0}$, $\tau_\ell \in (1, 2) \cap \Q$, and $M_\ell \in \Z_{\ge 1}$ is a certified upper bound on the cardinality of any spherical code on $S^{n-1}$ with maximum inner product $1 - \frac{1}{2\tau_\ell}$;
+\item[(iv)] letting $h_m(v) = e^{-\phi_m(v-1)}$ on $[1, 1 + R_{m, N_m}]$ and $h_m(v) = 0$ for $v > 1 + R_{m, N_m}$, one has $P(s_0 v) \le 0$ for all $v \ge 1 + \max_m R_{m, N_m}$ and, for all $v \ge 1$,
+\[
+e^{-s_0 v / 2} P(s_0 v) - \sum_{m=1}^{K} \frac{C_m}{B_m}\bigl(2 h_m(v) - h_m(v)^2\bigr) \le \sum_{\ell :\, v < \tau_\ell} \frac{D_\ell}{M_\ell}.
+\]
 \end{enumerate}
+Then the Euclidean sphere packing density in $\R^n$ satisfies $\Delta_{2m} \le \frac{1}{m!}(s_0 / 8)^m \frac{P(0) + \sum_m C_m + \sum_\ell D_\ell}{H(0)} \in \Q$ for $n = 2m$, and $\Delta_{2m+1} \le \frac{1}{\sqrt{\pi}} \frac{\tau_0^{2m+1}}{2^m (2m+1)!!}\frac{P(0) + \sum_m C_m + \sum_\ell D_\ell}{H(0)}$ for $n = 2m + 1$.
+\end{theorem}
+
+\begin{proof}
+Scale minimum center separation to $r_0 = \sqrt{s_0 / (2\pi)}$. For each $m$, Gegenbauer's addition theorem makes the rooted kernel $K_m(0,0) = C_m$, $K_m(0,x) = K_m(x,0) = -C_m h_m(|x|^2/r_0^2)/B_m$, $K_m(x,y) = \frac{C_m}{B_m^2} h_m(|x|^2/r_0^2) h_m(|y|^2/r_0^2) Q_m(\langle x, y \rangle / (|x||y|))$ positive semidefinite, and hypothesis~(ii) together with convexity of $\phi_m$ implies $K_m(x-y, -y) + K_m(y-x, -x) + K_m(x, y) \le 0$ for all distinct nonzero packing displacements $x, y$ with $|x - y| \ge r_0$ (see \cite{Kravatskiy2026}), whence $\sum_{j \ne i} \frac{C_m}{B_m}(2h_m(v_{ij}) - h_m(v_{ij})^2) \le C_m$. Radial projection onto $|x - x_i| = r_0$ maps $\{x_j : 1 \le |x_j - x_i|^2/r_0^2 < \tau_\ell\}$ to a spherical code of maximum inner product $< 1 - \frac{1}{2\tau_\ell}$, bounded in size by $M_\ell$. Applying \texttt{cyclicThreePoint\_sound} and cancelling $\pi$ in $\vol(B_{r_0/2}^n)$ exactly as in Theorem~\ref{thm:pi-cancel} completes the proof.
+\end{proof}
+
+Combining up to $K = 6$ diverse cyclic kernels ($N_m \in \{44, 64, 80\}$ knots), up to $L = 6$ exact-$\Q$ Delsarte and Bachoc--Vallentin \texttt{SDD-SOS} spherical-code shells (including self-contained $\Q$-certificates $M \le 370$ at $\tau = 503/500$ and $M \le 448$ at $\tau = 53/50$ in $\R^9$, improving upon $373$ and $457$ \cite{DeLaatOliveiraVallentin2014}, and $M \le 7{,}512$ at $\tau = 500/499$ and $M \le 8{,}078$ at $\tau = 101/100$ in $\R^{16}$, improving upon $7{,}724$ \cite{Kravatskiy2026}), radial degree $d_{\mathrm{rad}} = 155$, and dimensionless rational $s_0$ optimization produces zero-float verified improvements across all $39$ open dimensions $n \in \{9,\dots,23, 25,\dots,48\}$ (Tables~\ref{tab:cyclic-9-to-23} and~\ref{tab:cyclic-25-to-48}). Every univariate polynomial positivity condition on $[0, \infty)$, $[-1, 1/2]$, and $[s_0(1+R_{\max}), \infty)$ is verified via primitive integer Sturm sequences (with no coordinate shift), and every triangle and pair inequality is verified in $384$-bit directed integer interval arithmetic using a Sturm-certified uniform second-derivative bound $|P''(s)| \le M_2$.
+
+% <<BEGIN_CYCLIC_AUTO_TABLES>>
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational multi-kernel, multi-shell cyclic three-point sphere-packing upper bounds $\Delta_n$ across all fifteen open dimensions $n \in \{9,\dots,23\}$ below the Leech lattice (Section~\ref{subsec:cyclic-9-48}), compared against Kremer \cite{Kremer2026} and Henry Cohn's December 2026 MIT table \cite{CohnTable2026,Kravatskiy2026}. Even dimensions satisfy $\Delta_{2m} \le Q_{2m} \in \mathbb{Q}$ and odd dimensions satisfy $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ ($Q_{2m+1} \in \mathbb{Q}$); displayed decimals are strict outward ceilings ($13$ significant digits) verified in \texttt{WorldRecords.lean}.}
+\label{tab:cyclic-9-to-23}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & $(K, L, d_{\mathrm{rad}})$ & Dimensionless $s_0 \in \mathbb{Q}$ & MIT table \cite{CohnTable2026,Kravatskiy2026} & This work (zero-float $\mathbb{Q}$) & $\Delta$ vs.\ \cite{CohnTable2026} \\
+\midrule
+$9$ & $(3, 1, 155)$ & $2(2569047/1000000)^2$ & $0.1909161080700$ & $\mathbf{0.1908785198609}$ & $-3.76 \times 10^{-5}$ \\
+$10$ & $(4, 5, 155)$ & $137793/10000$ & $0.1430215929881$ & $\mathbf{0.1430208453023}$ & $-7.48 \times 10^{-7}$ \\
+$11$ & $(1, 0, 155)$ & $2(2718253/1000000)^2$ & $0.1056137761956$ & $\mathbf{0.1056137215473}$ & $-5.46 \times 10^{-8}$ \\
+$12$ & $(1, 0, 155)$ & $78/5$ & $0.07849256290740$ & $\mathbf{0.07849095323101}$ & $-1.61 \times 10^{-6}$ \\
+$13$ & $(2, 0, 155)$ & $2(357677/125000)^2$ & $0.05937427055446$ & $\mathbf{0.05937298835796}$ & $-1.28 \times 10^{-6}$ \\
+$14$ & $(3, 0, 155)$ & $85871/5000$ & $0.04471404741586$ & $\mathbf{0.04471306556935}$ & $-9.82 \times 10^{-7}$ \\
+$15$ & $(1, 0, 155)$ & $2(2997749/1000000)^2$ & $0.03356535582454$ & $\mathbf{0.03356362225228}$ & $-1.73 \times 10^{-6}$ \\
+$16$ & $(5, 2, 155)$ & $93859/5000$ & $0.02488784710373$ & $\mathbf{0.02483997234688}$ & $-4.79 \times 10^{-5}$ \\
+$17$ & $(5, 6, 155)$ & $2(626099/200000)^2$ & $0.01790493937459$ & $\mathbf{0.01790441582706}$ & $-5.24 \times 10^{-7}$ \\
+$18$ & $(3, 0, 155)$ & $101847/5000$ & $0.01282576702413$ & $\mathbf{0.01282566793342}$ & $-9.91 \times 10^{-8}$ \\
+$19$ & $(5, 2, 155)$ & $2(3253321/1000000)^2$ & $0.009113552961375$ & $\mathbf{0.009113474727750}$ & $-7.82 \times 10^{-8}$ \\
+$20$ & $(3, 0, 155)$ & $21967/1000$ & $0.006542154975449$ & $\mathbf{0.006542140847805}$ & $-1.41 \times 10^{-8}$ \\
+$21$ & $(2, 0, 155)$ & $2(674771/200000)^2$ & $0.004784449518627$ & $\mathbf{0.004784394820031}$ & $-5.47 \times 10^{-8}$ \\
+$22$ & $(5, 4, 155)$ & $117823/5000$ & $0.003555111007899$ & $\mathbf{0.003555001033438}$ & $-1.10 \times 10^{-7}$ \\
+$23$ & $(5, 4, 155)$ & $2(3490229/1000000)^2$ & $0.002578484644555$ & $\mathbf{0.002578401094215}$ & $-8.36 \times 10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational multi-kernel, multi-shell cyclic three-point sphere-packing upper bounds $\Delta_n$ across all twenty-four higher dimensions $n \in \{25,\dots,48\}$ on Henry Cohn's December 2026 MIT table \cite{CohnTable2026,Kravatskiy2026}. Displayed values are strict outward scientific-notation ceilings ($9$ significant digits, $\mathrm{e-}k := 10^{-k}$) verified in \texttt{verify\_cyclic\_certs\_pure\_Q.py} and \texttt{WorldRecords.lean}.}
+\label{tab:cyclic-25-to-48}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{rcccc|rcccc}
+\toprule
+$n$ & $(K,L)$ & MIT \cite{CohnTable2026} & This work & Rel.\ $\Delta$ & $n$ & $(K,L)$ & MIT \cite{CohnTable2026} & This work & Rel.\ $\Delta$ \\
+\midrule
+$25$ & $(5,0)$ & $1.34958778\mathrm{e-}3$ & $\mathbf{1.34958538\mathrm{e-}3}$ & $-0.0002\%$ & $37$ & $(6,0)$ & $2.06556273\mathrm{e-}5$ & $\mathbf{2.06552845\mathrm{e-}5}$ & $-0.0017\%$ \\
+$26$ & $(5,0)$ & $9.49367891\mathrm{e-}4$ & $\mathbf{9.49311287\mathrm{e-}4}$ & $-0.0060\%$ & $38$ & $(6,0)$ & $1.42963816\mathrm{e-}5$ & $\mathbf{1.42960957\mathrm{e-}5}$ & $-0.0020\%$ \\
+$27$ & $(4,0)$ & $6.62358185\mathrm{e-}4$ & $\mathbf{6.62349823\mathrm{e-}4}$ & $-0.0013\%$ & $39$ & $(3,0)$ & $1.00650623\mathrm{e-}5$ & $\mathbf{1.00649233\mathrm{e-}5}$ & $-0.0014\%$ \\
+$28$ & $(5,1)$ & $4.61445412\mathrm{e-}4$ & $\mathbf{4.61434009\mathrm{e-}4}$ & $-0.0025\%$ & $40$ & $(5,0)$ & $7.21316615\mathrm{e-}6$ & $\mathbf{7.21309518\mathrm{e-}6}$ & $-0.0010\%$ \\
+$29$ & $(1,0)$ & $3.25497811\mathrm{e-}4$ & $\mathbf{3.25493150\mathrm{e-}4}$ & $-0.0014\%$ & $41$ & $(5,0)$ & $5.06541823\mathrm{e-}6$ & $\mathbf{5.06532510\mathrm{e-}6}$ & $-0.0018\%$ \\
+$30$ & $(4,0)$ & $2.34292450\mathrm{e-}4$ & $\mathbf{2.34287264\mathrm{e-}4}$ & $-0.0022\%$ & $42$ & $(5,0)$ & $3.57569257\mathrm{e-}6$ & $\mathbf{3.57563732\mathrm{e-}6}$ & $-0.0015\%$ \\
+$31$ & $(5,1)$ & $1.70022877\mathrm{e-}4$ & $\mathbf{1.70020669\mathrm{e-}4}$ & $-0.0013\%$ & $43$ & $(2,0)$ & $2.58046932\mathrm{e-}6$ & $\mathbf{2.58044502\mathrm{e-}6}$ & $-0.0009\%$ \\
+$32$ & $(1,0)$ & $1.21163314\mathrm{e-}4$ & $\mathbf{1.21162277\mathrm{e-}4}$ & $-0.0009\%$ & $44$ & $(3,0)$ & $1.81476528\mathrm{e-}6$ & $\mathbf{1.81474188\mathrm{e-}6}$ & $-0.0013\%$ \\
+$33$ & $(5,0)$ & $8.82857444\mathrm{e-}5$ & $\mathbf{8.82848438\mathrm{e-}5}$ & $-0.0010\%$ & $45$ & $(5,0)$ & $1.25184669\mathrm{e-}6$ & $\mathbf{1.25182912\mathrm{e-}6}$ & $-0.0014\%$ \\
+$34$ & $(1,0)$ & $6.28173095\mathrm{e-}5$ & $\mathbf{6.28169113\mathrm{e-}5}$ & $-0.0006\%$ & $46$ & $(4,0)$ & $8.60777913\mathrm{e-}7$ & $\mathbf{8.60752554\mathrm{e-}7}$ & $-0.0029\%$ \\
+$35$ & $(1,0)$ & $4.35001935\mathrm{e-}5$ & $\mathbf{4.34987299\mathrm{e-}5}$ & $-0.0034\%$ & $47$ & $(2,0)$ & $5.84600190\mathrm{e-}7$ & $\mathbf{5.84592851\mathrm{e-}7}$ & $-0.0013\%$ \\
+$36$ & $(4,0)$ & $3.01668841\mathrm{e-}5$ & $\mathbf{3.01665530\mathrm{e-}5}$ & $-0.0011\%$ & $48$ & $(3,0)$ & $4.01976282\mathrm{e-}7$ & $\mathbf{4.01970378\mathrm{e-}7}$ & $-0.0015\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% <<END_CYCLIC_AUTO_TABLES>>
 
 \section*{Data and Code Availability}
 
-The complete source code for the GPU Euclidean and lattice three-point SDP engines, the $106$-bit double-double Mehrotra polisher, the exact rational sum-of-squares certifier, the standalone zero-float Python standard-library verifier (\texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py}), all twelve compressed rational certificates (\texttt{certificates/\allowbreak cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n*.json.xz}), and the pure-kernel \texttt{Lean~4} formalization (\texttt{lean4\_\allowbreak formal/\allowbreak SpherePackingCert}) are openly available at \url{https://github.com/ramuza0113-sketch/sphere-packing-3pt-lean4} and permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25161910}; preprint archive: \url{https://doi.org/10.5281/zenodo.25161939}).
+The complete source code for the GPU Euclidean and lattice three-point SDP engines, the $106$-bit double-double Mehrotra polisher, the exact rational sum-of-squares, Voronoi-exterior, and multi-kernel cyclic certifiers, the four standalone zero-float Python standard-library verifiers (\texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py}, \texttt{voronoi\_\allowbreak exterior\_\allowbreak 4\_\allowbreak to\_\allowbreak 7\_\allowbreak exact.py}, \texttt{verify\_\allowbreak bv3pt\_\allowbreak sdd\_\allowbreak pure\_\allowbreak Q.py}, and \texttt{verify\_\allowbreak cyclic\_\allowbreak certs\_\allowbreak pure\_\allowbreak Q.py}), all compressed rational certificates (\texttt{certificates/\allowbreak cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n*.json.xz}, \texttt{certificates\_\allowbreak cyclic/\allowbreak cert\_\allowbreak cyclic\_\allowbreak n*.json.xz}, and \texttt{certificates\_\allowbreak cyclic/\allowbreak shell\_\allowbreak bv3pt\_\allowbreak *.pkl.xz}), and the pure-kernel \texttt{Lean~4} formalization (\texttt{lean4\_\allowbreak formal/\allowbreak SpherePackingCert}) are openly available at \url{https://github.com/ramuza0113-sketch/sphere-packing-3pt-lean4} and permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25161909}; preprint archive: \url{https://doi.org/10.5281/zenodo.25161938}).
 
 \section*{Declaration of Competing Interests and Funding}
 
@@ -620,9 +788,9 @@ The author declares no competing financial interests or personal relationships t
 
 \section*{Acknowledgment and Disclosure}
 
-In accordance with publication policies on the use of artificial intelligence, the author discloses that generative AI and large-language-model reasoning and coding systems (including Google DeepMind Antigravity) were used substantially throughout this research: in exploring algebraic formulations and proof decompositions, drafting and revising the manuscript text and \LaTeX{} source, implementing the GPU interior-point solvers and exact rational certificate pipeline, and authoring \texttt{Lean~4} tactic proofs. Precisely to eliminate any possibility of mathematical, rounding, or boundary-case errors arising from human or AI-assisted drafting and floating-point computation, every general Euclidean sphere-packing bound reported in Table~\ref{tab:euclidean-main} is backed by an exact rational sum-of-squares certificate verified from first principles with zero floating-point operations by a standalone Python standard-library script, and all $46$ audited declarations in \texttt{SpherePackingCert} were formally verified by the \texttt{Lean~4} kernel (compiling with zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms). The author independently reviewed and verified all mathematical statements, numerical comparisons, and formal specifications, and bears full responsibility for the contents of this work.
+In accordance with publication policies on the use of artificial intelligence, the author discloses that generative AI and large-language-model reasoning and coding systems (including Google DeepMind Antigravity) were used substantially throughout this research: in exploring algebraic formulations and proof decompositions, drafting and revising the manuscript text and \LaTeX{} source, implementing the GPU interior-point solvers and exact rational certificate pipelines, and authoring \texttt{Lean~4} tactic proofs. Precisely to eliminate any possibility of mathematical, rounding, or boundary-case errors arising from human or AI-assisted drafting and floating-point computation, every general Euclidean sphere-packing bound reported in Tables~\ref{tab:euclidean-main} and~\ref{tab:voronoi-4-to-7}--\ref{tab:cyclic-25-to-48} is backed by an exact rational certificate verified with zero floating-point operations by standalone Python standard-library scripts (unconditionally from first principles for Tables~\ref{tab:euclidean-main}, \ref{tab:cyclic-9-to-23}, and~\ref{tab:cyclic-25-to-48}, and conditional solely on Li's rational cropped-cell ceilings $U_{\mathrm{crop}} \in \Q$ \cite{LiKevin2026} for Table~\ref{tab:voronoi-4-to-7}), and all $91$ audited declarations in \texttt{SpherePackingCert} were formally verified by the \texttt{Lean~4} kernel (compiling with zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms). The author independently reviewed and verified all mathematical statements, numerical comparisons, and formal specifications, and bears full responsibility for the contents of this work.
 
-\begin{thebibliography}{35}
+\begin{thebibliography}{45}
 
 \bibitem{ACHLT2020}
 N.~Afkhami-Jeddi, H.~Cohn, T.~Hartman, D.~de~Laat, and A.~Tajdini,
@@ -638,6 +806,11 @@ J.\ Amer.\ Math.\ Soc.\ \textbf{21} (2008), no.~3, 909--924.
 H.~Cohn,
 \emph{New upper bounds on sphere packings~II},
 Geom.\ Topol.\ \textbf{6} (2002), 329--353.
+
+\bibitem{CohnTable2026}
+H.~Cohn,
+\emph{Table of sphere packing density bounds},
+December 2026, \url{https://cohn.mit.edu/sphere-packing/}; archived at MIT DSpace, \url{https://dspace.mit.edu/handle/1721.1/153311}.
 
 \bibitem{CohnDeLaatSalmon2022}
 H.~Cohn, D.~de~Laat, and A.~Salmon,
@@ -700,6 +873,16 @@ M.~Dostert, C.~Guzm\'an, F.~M.~de~Oliveira~Filho, and F.~Vallentin,
 \emph{New upper bounds for the density of translative packings of three-dimensional convex bodies with tetrahedral symmetry},
 Discrete Comput.\ Geom.\ \textbf{58} (2017), no.~2, 449--481.
 
+\bibitem{DutourVanWoerden2025}
+M.~Dutour~Sikiri\'c and W.~van~Woerden,
+\emph{The lattice packing problem in dimension~$9$ by Voronoi's algorithm},
+preprint, August 2025, \texttt{arXiv:2508.20719}.
+
+\bibitem{GeraudNaccache2026}
+R.~G\'eraud-Stewart and D.~Naccache,
+\emph{The Hermite constants in dimensions~$10$, $11$ and~$12$},
+Cryptology ePrint Archive, Paper 2026/2825, 2026, \url{https://eprint.iacr.org/2026/2825}.
+
 \bibitem{GMS2012}
 D.~Gijswijt, H.~D.~Mittelmann, and A.~Schrijver,
 \emph{Semidefinite code bounds based on quadruple distances},
@@ -714,6 +897,21 @@ Ann.\ of Math.\ (2) \textbf{162} (2005), no.~3, 1065--1185.
 F.~Johansson,
 \emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic},
 IEEE Trans.\ Comput.\ \textbf{66} (2017), no.~8, 1281--1292.
+
+\bibitem{Kravatskiy2026}
+A.~Kravatskiy,
+\emph{Sphere-packing density bounds and constructions},
+GitHub repository, December 2026, \url{https://github.com/alexlegeartis/SpherePackings}.
+
+\bibitem{Kremer2026}
+C.~Kremer,
+\emph{Independently verified three-point semidefinite sphere-packing upper bounds},
+GitHub repository (\texttt{commit ce09729}), December 2026, \url{https://github.com/calistra-labs/calistra-math-proofs}.
+
+\bibitem{LiKevin2026}
+K.~Li,
+\emph{Global sphere-packing upper bounds in dimensions~$4$ to~$7$ via truncated Voronoi cells},
+GitHub repository (\texttt{commit c575eb6}), November 2026, \url{https://github.com/Felpix-Studios/sphere-packing}.
 
 \bibitem{Li2025}
 R.~Li,

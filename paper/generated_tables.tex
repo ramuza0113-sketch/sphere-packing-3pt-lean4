@@ -3,37 +3,37 @@
 
 \begin{table}[htbp]
 \centering
-\caption{Certified general Euclidean sphere-packing density upper bounds $\Delta_n$ across all twelve open dimensions $n \in \{4,\dots,7,9,\dots,16\}$, compared against the Cohn--Elkies two-point linear programming bound $\Delta_2$ \cite{ACHLT2020}, Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} ($d_3 = 9$), and Tutunov et al.\ \cite{Tutunov2025}. Every entry in ``This work ($\mathbb{Q}$-SOS)'' is verified in exact zero-float rational arithmetic from its polynomial sum-of-squares certificate; decimals are rounded to the nearest $10^{-9}$, while strict inequalities over prior bounds are proved on the exact rational fractions in \texttt{WorldRecords.lean}.}
+\caption{Certified pure three-point SDP sphere-packing density upper bounds $\Delta_n$ (Theorem~\ref{thm:eucl-3pt} and Theorem~\ref{thm:pi-cancel}) across all twelve dimensions $n \in \{4,\dots,7,9,\dots,16\}$ studied in \cite{CohnDeLaatSalmon2022,Tutunov2025}, compared against the Cohn--Elkies two-point bound $\Delta_2$ \cite{ACHLT2020}, Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} ($d_3 = 9$), and Tutunov et al.\ \cite{Tutunov2025}. Every entry in ``This work ($\mathbb{Q}$-SOS)'' is verified in exact zero-float rational arithmetic from its polynomial sum-of-squares certificate and rounded outward (upward) to $9$ decimal places; see Tables~\ref{tab:voronoi-4-to-7}--\ref{tab:cyclic-25-to-48} for our stronger Voronoi-exterior and multi-kernel multi-shell cyclic bounds improving upon the December 2026 MIT table \cite{CohnTable2026}.}
 \label{tab:euclidean-main}
 \footnotesize
 \setlength{\tabcolsep}{3.6pt}
 \begin{tabular}{rcccccc}
 \toprule
-$n$ & Best packing & $\Delta_2$ \cite{ACHLT2020} & Cohn et al.\ \cite{CohnDeLaatSalmon2022} & Tutunov et al.\ \cite{Tutunov2025} & This work ($\mathbb{Q}$-SOS) & $\Delta$ vs.\ \cite{Tutunov2025} \\
+$n$ & Best packing \cite{CohnTable2026} & $\Delta_2$ \cite{ACHLT2020} & Cohn et al.\ \cite{CohnDeLaatSalmon2022} & Tutunov et al.\ \cite{Tutunov2025} & This work ($\mathbb{Q}$-SOS) & $\Delta$ vs.\ \cite{Tutunov2025} \\
 \midrule
-$4$ & $0.616850275$ ($D_4$) & $0.647704966$ & $0.636107333$ & $0.636102770$ & $\mathbf{0.636082943}$ & $-1.98 \times 10^{-5}$ \\
+$4$ & $0.616850275$ ($D_4$) & $0.647704966$ & $0.636107333$ & $0.636102770$ & $\mathbf{0.636082944}$ & $-1.98 \times 10^{-5}$ \\
 $5$ & $0.465257613$ ($D_5$) & $0.524980022$ & $0.512645131$ & $0.512645000^{\dagger}$ & $\mathbf{0.512645000}^{\ddagger}$ & $-2.84 \times 10^{-10}$ \\
-$6$ & $0.372947546$ ($E_6$) & $0.417673416$ & $0.410303282$ & $0.410290500$ & $\mathbf{0.410287982}$ & $-2.52 \times 10^{-6}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.417673416$ & $0.410303282$ & $0.410290500$ & $\mathbf{0.410287983}$ & $-2.52 \times 10^{-6}$ \\
 $7$ & $0.295297873$ ($E_7$) & $0.327455611$ & $0.321147106$ & $0.321114750$ & $\mathbf{0.321101095}$ & $-1.37 \times 10^{-5}$ \\
-$9$ & $0.145774879$ ($\Lambda_9$) & $0.194555635$ & $0.191120420$ & $0.190990630$ & $\mathbf{0.190990051}$ & $-5.79 \times 10^{-7}$ \\
-$10$ & $0.099615456$ ($P_{10c}$) & $0.147953528$ & $0.143410090$ & $0.143402710$ & $\mathbf{0.143402685}$ & $-2.46 \times 10^{-8}$ \\
-$11$ & $0.066238050$ ($P_{11a}$) & $0.111690805$ & $0.106725290$ & $0.106722010$ & $\mathbf{0.106721986}$ & $-2.42 \times 10^{-8}$ \\
-$12$ & $0.049454184$ ($K_{12}$) & $0.083775831$ & $0.079711770$ & $0.079706600$ & $\mathbf{0.079706545}$ & $-5.47 \times 10^{-8}$ \\
-$13$ & $0.032014415$ ($P_{13a}$) & $0.062481711$ & $0.060164440$ & $0.060121030$ & $\mathbf{0.060120902}$ & $-1.28 \times 10^{-7}$ \\
-$14$ & $0.021624096$ ($\Lambda_{14}$) & $0.046364345$ & $0.045061220$ & $0.045010310$ & $\mathbf{0.045010193}$ & $-1.17 \times 10^{-7}$ \\
-$15$ & $0.016857535$ ($\Lambda_{15}$) & $0.034248382$ & $0.033756440$ & $0.033725850$ & $\mathbf{0.033725791}$ & $-5.93 \times 10^{-8}$ \\
-$16$ & $0.014708163$ ($\Lambda_{16}$) & $0.025194651$ & $0.024994410$ & $0.024921210$ & $\mathbf{0.024913132}$ & $-8.08 \times 10^{-6}$ \\
+$9$ & $0.145774876$ ($\Lambda_9$) & $0.194555635$ & $0.191120420$ & $0.190990630$ & $\mathbf{0.190990051}$ & $-5.79 \times 10^{-7}$ \\
+$10$ & $0.099615783$ ($P_{10c}$) & $0.147953528$ & $0.143410090$ & $0.143402710$ & $\mathbf{0.143402686}$ & $-2.46 \times 10^{-8}$ \\
+$11$ & $0.066353024$ (\cite{CohnTable2026}) & $0.111690805$ & $0.106725290$ & $0.106722010$ & $\mathbf{0.106721986}$ & $-2.42 \times 10^{-8}$ \\
+$12$ & $0.049454177$ ($K_{12}$) & $0.083775831$ & $0.079711770$ & $0.079706600$ & $\mathbf{0.079706546}$ & $-5.47 \times 10^{-8}$ \\
+$13$ & $0.032014292$ ($P_{13a}$) & $0.062481711$ & $0.060164440$ & $0.060121030$ & $\mathbf{0.060120903}$ & $-1.28 \times 10^{-7}$ \\
+$14$ & $0.022525100$ (\cite{Kravatskiy2026}) & $0.046364345$ & $0.045061220$ & $0.045010310$ & $\mathbf{0.045010194}$ & $-1.17 \times 10^{-7}$ \\
+$15$ & $0.016857571$ ($\Lambda_{15}$) & $0.034248382$ & $0.033756440$ & $0.033725850$ & $\mathbf{0.033725791}$ & $-5.93 \times 10^{-8}$ \\
+$16$ & $0.014708164$ ($\Lambda_{16}$) & $0.025194651$ & $0.024994410$ & $0.024921210$ & $\mathbf{0.024913132}$ & $-8.08 \times 10^{-6}$ \\
 \bottomrule
 \end{tabular}
 \vspace{2pt}
 \begin{minipage}{0.97\textwidth}\footnotesize
-${}^{\dagger}$In \cite[Table~1]{Tutunov2025}, the \LaTeX{} source prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$), duplicating the third decimal digit of Cohn et al.'s $0.51264513$ (consistent with their Table~1 caption stating that their method ``matches or improves'' prior bounds; see Proposition~\ref{prop:sqfree-completeness} and Remark~\ref{rem:n5-duality}). ${}^{\ddagger}$To $12$ decimal places, our degree-$12$ $\mathbb{Q}$-SOS bound in $\R^5$ equals $0.512644999716 < 0.512645000 < 0.512645131$.
+${}^{\dagger}$In \cite[Table~1]{Tutunov2025}, the \LaTeX{} source prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$), duplicating the third decimal digit of Cohn et al.'s $0.51264513$ (consistent with their Table~1 caption stating that their method ``matches or improves'' prior bounds; see Proposition~\ref{prop:sqfree-completeness} and Remark~\ref{rem:n5-duality}). ${}^{\ddagger}$Rounded outward to $12$ decimal places, our degree-$12$ $\mathbb{Q}$-SOS bound in $\R^5$ equals $0.512644999716 < 0.512645000 < 0.512645131$.
 \end{minipage}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact rational parameters and transcendental-free rational certificate representations for the bounds in Table~\ref{tab:euclidean-main}. For even $n = 2m$, $\Delta_n \le Q_n \in \mathbb{Q}$; for odd $n = 2m+1$ with $\rho = \tau^2$ ($\tau \in \mathbb{Q}_{>0}$), $\Delta_n \le Q_n / \sqrt{\pi}$ with $Q_n \in \mathbb{Q}$ (decimal approximations rounded to the nearest $10^{-12}$; full numerators and denominators are stored in \texttt{certificates/cert\_euclidean\_3pt\_n*.json.xz} and \texttt{WorldRecords.lean}).}
+\caption{Exact rational parameters and transcendental-free rational certificate representations for the pure three-point SDP bounds in Table~\ref{tab:euclidean-main}. For even $n = 2m$, $\Delta_n \le Q_n \in \mathbb{Q}$; for odd $n = 2m+1$ with $\rho = \tau^2$ ($\tau \in \mathbb{Q}_{>0}$), $\Delta_n \le Q_n / \sqrt{\pi}$ with $Q_n \in \mathbb{Q}$.}
 \label{tab:rational-params}
 \footnotesize
 \setlength{\tabcolsep}{3.8pt}
@@ -59,7 +59,7 @@ $16$ & $(32, 11, 21)$ & $63347/10000$ & $53181/5000$ & $1$ & $Q_n$ & $\approx 0.
 
 \begin{table}[htbp]
 \centering
-\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$). Each $(n, d)$ cell reports the best converged solve over $\rho \in \{\pi, \rho_n^*\}$; ``Best $\rho$'' records the scale achieving the row minimum (boldface whenever improving upon $d = 13$).}
+\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$).}
 \label{tab:lattice-records}
 \footnotesize
 \setlength{\tabcolsep}{4.2pt}
@@ -78,7 +78,7 @@ $7$ & $0.295297873$ ($E_7$) & $0.309974296$ & $\mathbf{0.301430875}$ & $0.306539
 
 \begin{table}[htbp]
 \centering
-\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). At $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice relaxation degrades above the two-point linear programming bound $\Delta_2$ in $n = 10, 11$; optimizing $\rho > \pi$ restores monotone convergence below $\Delta_2$ throughout $n \in \{10, 11, 12\}$.}
+\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). Note that for lattice packings alone, exact optimality $\Delta_{\mathrm{lat}, n}$ was recently resolved in $n = 9$ by Dutour Sikiri\'c and van Woerden \cite{DutourVanWoerden2025} and announced for $n \in \{10, 11, 12\}$ by G\'eraud-Stewart and Naccache \cite{GeraudNaccache2026}.}
 \label{tab:lattice-highdim}
 \footnotesize
 \setlength{\tabcolsep}{4.8pt}
@@ -89,6 +89,79 @@ $n$ & Two-point $\Delta_2$ \cite{ACHLT2020} & Fixed $r=1$ ($d=13$) & Scaled $d=1
 $10$ & $0.147954$ & $0.622912$ & $0.141508$ & $\mathbf{0.140938}$ & $31/5$ \\
 $11$ & $0.111691$ & $0.112593$ & $0.105919$ & $\mathbf{0.105379}$ & $5811/1000$ \\
 $12$ & $0.083776$ & $0.079096$ & $0.079335$ & $\mathbf{0.078862}$ & $3043/500$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational Voronoi exterior upper bounds $\Delta_n$ in dimensions $n \in \{4, 5, 6, 7\}$ (Section~\ref{subsec:voronoi-4-7}, derived from Li's pinned rational cropped-cell ceiling \cite{LiKevin2026} via Theorem~\ref{thm:coupled-circumradius}, Proposition~\ref{prop:taylor-dirichlet}, and Proposition~\ref{prop:orth-7d}), compared against Li \cite{LiKevin2026} and the full $16$-decimal December 2026 MIT live table \cite{CohnTable2026,Kravatskiy2026}. Every entry in ``This work (exact $\mathbb{Q}$)'' is rounded outward (upward) to $16$ decimal places and formally verified to improve strictly upon \cite{CohnTable2026} in \texttt{WorldRecords.lean}.}
+\label{tab:voronoi-4-to-7}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & Best packing & Li \cite{LiKevin2026} & MIT table \cite{CohnTable2026,Kravatskiy2026} & This work (exact $\mathbb{Q}$) & $\Delta$ vs.\ \cite{CohnTable2026} \\
+\midrule
+$4$ & $0.616850275$ ($D_4$) & $0.627861660809877$ & $0.6278246996082058$ & $\mathbf{0.6278220686657682}$ & $-2.63 \times 10^{-6}$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.504437299023207$ & $0.5044372990010665$ & $\mathbf{0.5044372989922310}$ & $-8.84 \times 10^{-12}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.400340550250618$ & $0.4003404600628735$ & $\mathbf{0.4003404371814636}$ & $-2.29 \times 10^{-8}$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.318741391960000$ & $0.3186344458845911$ & $\mathbf{0.3186119621983869}$ & $-2.25 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational multi-kernel, multi-shell cyclic three-point sphere-packing upper bounds $\Delta_n$ across all fifteen open dimensions $n \in \{9,\dots,23\}$ below the Leech lattice (Section~\ref{subsec:cyclic-9-48}), compared against Kremer \cite{Kremer2026} and Henry Cohn's December 2026 MIT table \cite{CohnTable2026,Kravatskiy2026}. Even dimensions satisfy $\Delta_{2m} \le Q_{2m} \in \mathbb{Q}$ and odd dimensions satisfy $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ ($Q_{2m+1} \in \mathbb{Q}$); displayed decimals are strict outward ceilings ($13$ significant digits) verified in \texttt{WorldRecords.lean}.}
+\label{tab:cyclic-9-to-23}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & $(K, L, d_{\mathrm{rad}})$ & Dimensionless $s_0 \in \mathbb{Q}$ & MIT table \cite{CohnTable2026,Kravatskiy2026} & This work (zero-float $\mathbb{Q}$) & $\Delta$ vs.\ \cite{CohnTable2026} \\
+\midrule
+$9$ & $(3, 1, 155)$ & $2(2569047/1000000)^2$ & $0.1909161080700$ & $\mathbf{0.1908785198609}$ & $-3.76 \times 10^{-5}$ \\
+$10$ & $(4, 5, 155)$ & $137793/10000$ & $0.1430215929881$ & $\mathbf{0.1430208453023}$ & $-7.48 \times 10^{-7}$ \\
+$11$ & $(1, 0, 155)$ & $2(2718253/1000000)^2$ & $0.1056137761956$ & $\mathbf{0.1056137215473}$ & $-5.46 \times 10^{-8}$ \\
+$12$ & $(1, 0, 155)$ & $78/5$ & $0.07849256290740$ & $\mathbf{0.07849095323101}$ & $-1.61 \times 10^{-6}$ \\
+$13$ & $(2, 0, 155)$ & $2(357677/125000)^2$ & $0.05937427055446$ & $\mathbf{0.05937298835796}$ & $-1.28 \times 10^{-6}$ \\
+$14$ & $(3, 0, 155)$ & $85871/5000$ & $0.04471404741586$ & $\mathbf{0.04471306556935}$ & $-9.82 \times 10^{-7}$ \\
+$15$ & $(1, 0, 155)$ & $2(2997749/1000000)^2$ & $0.03356535582454$ & $\mathbf{0.03356362225228}$ & $-1.73 \times 10^{-6}$ \\
+$16$ & $(5, 2, 155)$ & $93859/5000$ & $0.02488784710373$ & $\mathbf{0.02483997234688}$ & $-4.79 \times 10^{-5}$ \\
+$17$ & $(5, 6, 155)$ & $2(626099/200000)^2$ & $0.01790493937459$ & $\mathbf{0.01790441582706}$ & $-5.24 \times 10^{-7}$ \\
+$18$ & $(3, 0, 155)$ & $101847/5000$ & $0.01282576702413$ & $\mathbf{0.01282566793342}$ & $-9.91 \times 10^{-8}$ \\
+$19$ & $(5, 2, 155)$ & $2(3253321/1000000)^2$ & $0.009113552961375$ & $\mathbf{0.009113474727750}$ & $-7.82 \times 10^{-8}$ \\
+$20$ & $(3, 0, 155)$ & $21967/1000$ & $0.006542154975449$ & $\mathbf{0.006542140847805}$ & $-1.41 \times 10^{-8}$ \\
+$21$ & $(2, 0, 155)$ & $2(674771/200000)^2$ & $0.004784449518627$ & $\mathbf{0.004784394820031}$ & $-5.47 \times 10^{-8}$ \\
+$22$ & $(5, 4, 155)$ & $117823/5000$ & $0.003555111007899$ & $\mathbf{0.003555001033438}$ & $-1.10 \times 10^{-7}$ \\
+$23$ & $(5, 4, 155)$ & $2(3490229/1000000)^2$ & $0.002578484644555$ & $\mathbf{0.002578401094215}$ & $-8.36 \times 10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational multi-kernel, multi-shell cyclic three-point sphere-packing upper bounds $\Delta_n$ across all twenty-four higher dimensions $n \in \{25,\dots,48\}$ on Henry Cohn's December 2026 MIT table \cite{CohnTable2026,Kravatskiy2026}. Displayed values are strict outward scientific-notation ceilings ($9$ significant digits, $\mathrm{e-}k := 10^{-k}$) verified in \texttt{verify\_cyclic\_certs\_pure\_Q.py} and \texttt{WorldRecords.lean}.}
+\label{tab:cyclic-25-to-48}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{rcccc|rcccc}
+\toprule
+$n$ & $(K,L)$ & MIT \cite{CohnTable2026} & This work & Rel.\ $\Delta$ & $n$ & $(K,L)$ & MIT \cite{CohnTable2026} & This work & Rel.\ $\Delta$ \\
+\midrule
+$25$ & $(5,0)$ & $1.34958778\mathrm{e-}3$ & $\mathbf{1.34958538\mathrm{e-}3}$ & $-0.0002\%$ & $37$ & $(6,0)$ & $2.06556273\mathrm{e-}5$ & $\mathbf{2.06552845\mathrm{e-}5}$ & $-0.0017\%$ \\
+$26$ & $(5,0)$ & $9.49367891\mathrm{e-}4$ & $\mathbf{9.49311287\mathrm{e-}4}$ & $-0.0060\%$ & $38$ & $(6,0)$ & $1.42963816\mathrm{e-}5$ & $\mathbf{1.42960957\mathrm{e-}5}$ & $-0.0020\%$ \\
+$27$ & $(4,0)$ & $6.62358185\mathrm{e-}4$ & $\mathbf{6.62349823\mathrm{e-}4}$ & $-0.0013\%$ & $39$ & $(3,0)$ & $1.00650623\mathrm{e-}5$ & $\mathbf{1.00649233\mathrm{e-}5}$ & $-0.0014\%$ \\
+$28$ & $(5,1)$ & $4.61445412\mathrm{e-}4$ & $\mathbf{4.61434009\mathrm{e-}4}$ & $-0.0025\%$ & $40$ & $(5,0)$ & $7.21316615\mathrm{e-}6$ & $\mathbf{7.21309518\mathrm{e-}6}$ & $-0.0010\%$ \\
+$29$ & $(1,0)$ & $3.25497811\mathrm{e-}4$ & $\mathbf{3.25493150\mathrm{e-}4}$ & $-0.0014\%$ & $41$ & $(5,0)$ & $5.06541823\mathrm{e-}6$ & $\mathbf{5.06532510\mathrm{e-}6}$ & $-0.0018\%$ \\
+$30$ & $(4,0)$ & $2.34292450\mathrm{e-}4$ & $\mathbf{2.34287264\mathrm{e-}4}$ & $-0.0022\%$ & $42$ & $(5,0)$ & $3.57569257\mathrm{e-}6$ & $\mathbf{3.57563732\mathrm{e-}6}$ & $-0.0015\%$ \\
+$31$ & $(5,1)$ & $1.70022877\mathrm{e-}4$ & $\mathbf{1.70020669\mathrm{e-}4}$ & $-0.0013\%$ & $43$ & $(2,0)$ & $2.58046932\mathrm{e-}6$ & $\mathbf{2.58044502\mathrm{e-}6}$ & $-0.0009\%$ \\
+$32$ & $(1,0)$ & $1.21163314\mathrm{e-}4$ & $\mathbf{1.21162277\mathrm{e-}4}$ & $-0.0009\%$ & $44$ & $(3,0)$ & $1.81476528\mathrm{e-}6$ & $\mathbf{1.81474188\mathrm{e-}6}$ & $-0.0013\%$ \\
+$33$ & $(5,0)$ & $8.82857444\mathrm{e-}5$ & $\mathbf{8.82848438\mathrm{e-}5}$ & $-0.0010\%$ & $45$ & $(5,0)$ & $1.25184669\mathrm{e-}6$ & $\mathbf{1.25182912\mathrm{e-}6}$ & $-0.0014\%$ \\
+$34$ & $(1,0)$ & $6.28173095\mathrm{e-}5$ & $\mathbf{6.28169113\mathrm{e-}5}$ & $-0.0006\%$ & $46$ & $(4,0)$ & $8.60777913\mathrm{e-}7$ & $\mathbf{8.60752554\mathrm{e-}7}$ & $-0.0029\%$ \\
+$35$ & $(1,0)$ & $4.35001935\mathrm{e-}5$ & $\mathbf{4.34987299\mathrm{e-}5}$ & $-0.0034\%$ & $47$ & $(2,0)$ & $5.84600190\mathrm{e-}7$ & $\mathbf{5.84592851\mathrm{e-}7}$ & $-0.0013\%$ \\
+$36$ & $(4,0)$ & $3.01668841\mathrm{e-}5$ & $\mathbf{3.01665530\mathrm{e-}5}$ & $-0.0011\%$ & $48$ & $(3,0)$ & $4.01976282\mathrm{e-}7$ & $\mathbf{4.01970378\mathrm{e-}7}$ & $-0.0015\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}

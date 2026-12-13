@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact rational Voronoi exterior upper bounds $\Delta_n$ in dimensions $n \in \{4, 5, 6, 7\}$ (Section~\ref{subsec:voronoi-4-7}, derived from Li's pinned rational cropped-cell ceiling \cite{LiKevin2026} via Theorem~\ref{thm:coupled-circumradius}, Proposition~\ref{prop:taylor-dirichlet}, and Proposition~\ref{prop:orth-7d}), compared against Li \cite{LiKevin2026} and the full $16$-decimal December 2026 MIT live table \cite{CohnTable2026,Kravatskiy2026}. Every entry in ``This work (exact $\mathbb{Q}$)'' is rounded outward (upward) to $16$ decimal places and formally verified to improve strictly upon \cite{CohnTable2026} in \texttt{WorldRecords.lean}.}
+\label{tab:voronoi-4-to-7}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & Best packing & Li \cite{LiKevin2026} & MIT table \cite{CohnTable2026,Kravatskiy2026} & This work (exact $\mathbb{Q}$) & $\Delta$ vs.\ \cite{CohnTable2026} \\
+\midrule
+$4$ & $0.616850275$ ($D_4$) & $0.627861660809877$ & $0.6278246996082058$ & $\mathbf{0.6278220686657682}$ & $-2.63 \times 10^{-6}$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.504437299023207$ & $0.5044372990010665$ & $\mathbf{0.5044372989922310}$ & $-8.84 \times 10^{-12}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.400340550250618$ & $0.4003404600628735$ & $\mathbf{0.4003404371814636}$ & $-2.29 \times 10^{-8}$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.318741391960000$ & $0.3186344458845911$ & $\mathbf{0.3186119621983869}$ & $-2.25 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+

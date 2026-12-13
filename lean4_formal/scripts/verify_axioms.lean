@@ -1,6 +1,6 @@
 import SpherePackingCert
 
--- Core general theorems in SpherePackingCert.Basic
+-- Core general theorems in SpherePackingCert.Basic (12 declarations)
 #print axioms SpherePackingCert.allRangeFuel_iff
 #print axioms SpherePackingCert.intSOS_quadForm_nonneg
 #print axioms SpherePackingCert.sdd_bilinear_nonneg
@@ -11,8 +11,10 @@ import SpherePackingCert
 #print axioms SpherePackingCert.negOnePow_even
 #print axioms SpherePackingCert.latticeTopDegree_pointwise_zero
 #print axioms SpherePackingCert.latticeThreePoint_sound
+#print axioms SpherePackingCert.nestedCircumradius_diff_bound
+#print axioms SpherePackingCert.cyclicThreePoint_sound
 
--- World-record certificate & strict-improvement theorems in SpherePackingCert.WorldRecords
+-- Theorem 1.1 Q-SOS certificate & strict-improvement theorems (36 declarations)
 #print axioms SpherePackingCert.cert_A0_n4_check
 #print axioms SpherePackingCert.cert_A0_n4_psd
 #print axioms SpherePackingCert.world_record_strict_n4
@@ -49,3 +51,48 @@ import SpherePackingCert
 #print axioms SpherePackingCert.cert_A0_n16_check
 #print axioms SpherePackingCert.cert_A0_n16_psd
 #print axioms SpherePackingCert.world_record_strict_n16
+
+-- Dec 2026 MIT Live strict world-record improvement theorems across all 43 open dimensions (43 declarations)
+#print axioms SpherePackingCert.mit_live_strict_n4
+#print axioms SpherePackingCert.mit_live_strict_n5
+#print axioms SpherePackingCert.mit_live_strict_n6
+#print axioms SpherePackingCert.mit_live_strict_n7
+#print axioms SpherePackingCert.mit_live_strict_n9
+#print axioms SpherePackingCert.mit_live_strict_n10
+#print axioms SpherePackingCert.mit_live_strict_n11
+#print axioms SpherePackingCert.mit_live_strict_n12
+#print axioms SpherePackingCert.mit_live_strict_n13
+#print axioms SpherePackingCert.mit_live_strict_n14
+#print axioms SpherePackingCert.mit_live_strict_n15
+#print axioms SpherePackingCert.mit_live_strict_n16
+#print axioms SpherePackingCert.mit_live_strict_n17
+#print axioms SpherePackingCert.mit_live_strict_n18
+#print axioms SpherePackingCert.mit_live_strict_n19
+#print axioms SpherePackingCert.mit_live_strict_n20
+#print axioms SpherePackingCert.mit_live_strict_n21
+#print axioms SpherePackingCert.mit_live_strict_n22
+#print axioms SpherePackingCert.mit_live_strict_n23
+#print axioms SpherePackingCert.mit_live_strict_n25
+#print axioms SpherePackingCert.mit_live_strict_n26
+#print axioms SpherePackingCert.mit_live_strict_n27
+#print axioms SpherePackingCert.mit_live_strict_n28
+#print axioms SpherePackingCert.mit_live_strict_n29
+#print axioms SpherePackingCert.mit_live_strict_n30
+#print axioms SpherePackingCert.mit_live_strict_n31
+#print axioms SpherePackingCert.mit_live_strict_n32
+#print axioms SpherePackingCert.mit_live_strict_n33
+#print axioms SpherePackingCert.mit_live_strict_n34
+#print axioms SpherePackingCert.mit_live_strict_n35
+#print axioms SpherePackingCert.mit_live_strict_n36
+#print axioms SpherePackingCert.mit_live_strict_n37
+#print axioms SpherePackingCert.mit_live_strict_n38
+#print axioms SpherePackingCert.mit_live_strict_n39
+#print axioms SpherePackingCert.mit_live_strict_n40
+#print axioms SpherePackingCert.mit_live_strict_n41
+#print axioms SpherePackingCert.mit_live_strict_n42
+#print axioms SpherePackingCert.mit_live_strict_n43
+#print axioms SpherePackingCert.mit_live_strict_n44
+#print axioms SpherePackingCert.mit_live_strict_n45
+#print axioms SpherePackingCert.mit_live_strict_n46
+#print axioms SpherePackingCert.mit_live_strict_n47
+#print axioms SpherePackingCert.mit_live_strict_n48
