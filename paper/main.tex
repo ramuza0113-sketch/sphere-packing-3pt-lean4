@@ -1,0 +1,763 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\geometry{margin=1in}
+\emergencystretch=3em
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Ftilde}{\widetilde{\mathcal{F}}}
+\newcommand{\Flat}{\widetilde{\mathcal{F}}_{\mathrm{lat}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Dimensionless Rational Three-Point Sphere Packing Bounds]{Dimensionless Rational Reductions, Facial Reduction, and Certified Three-Point Upper Bounds for Euclidean and Lattice Sphere Packing}
+
+\author{Katsutoshi Hashimoto}
+\address{Independent Researcher, Kyoto, Japan}
+\email{ramuza0113@gmail.com}
+\urladdr{https://orcid.org/0009-0009-8292-5085}
+
+\subjclass[2020]{Primary 52C17, 90C22; Secondary 11H31, 42B10, 68V20}
+\keywords{Sphere packing, three-point bounds, lattice packing, semidefinite programming, sum-of-squares certificates, facial reduction, generalized Laguerre polynomials, formal verification, Lean 4}
+
+\date{December 14, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Cohn, de Laat, and Salmon formulated truncated three-point semidefinite programming bounds for general Euclidean sphere packing and untruncated three-point bounds for lattice sphere packing, improving upon the Cohn--Elkies two-point linear programming bound in dimensions $4$ through $7$ and $9$ through $16$. Because the standard radial and trivariate Fourier-transform formulas for Gaussian-multiplied polynomials carry powers of $\pi$, previous rigorous verifications required arbitrary-precision interval ball arithmetic, while high-degree three-point relaxations suffered severe conditioning blow-up and degenerate boundary blocks.
+
+In this paper we establish three structural results for Euclidean and lattice three-point bounds. First, we pass to dimensionless coordinates $(\tilde{u}, \tilde{v}, \tilde{t}) = \pi(|x|^2, |y|^2, \langle x, y \rangle)$ with rational squared-radius parameters $\rho = \pi r^2 \in \Q_{>0}$ and $\mathcal{R} = \pi R^2 \in \Q_{>0}$. This eliminates all transcendental factors of $\pi$ from both the univariate and trivariate Laguerre--Fourier operators; in every even dimension $n = 2m$, the factor $\pi^m$ in the volume of the $n$-ball cancels identically against $r^{2m} = (\rho/\pi)^m$, yielding purely rational upper bounds $\Delta_{2m} \le Q_{2m} \in \Q$, whereas in every odd dimension $n = 2m+1$ choosing $\rho = \tau^2$ ($\tau \in \Q_{>0}$) yields square-root-free bounds $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ with $Q_{2m+1} \in \Q$. Second, for the lattice three-point bound, we construct a trivariate basis of symmetrized generalized Laguerre and Gegenbauer polynomials that is simultaneously an exact $\pm 1$ eigenbasis of the Fourier operator and orthonormal in $L^2$ under a single fixed Gaussian-spherical measure, and we prove that invariance of the top even-weighted-degree-$2d$ homogeneous subspace under the Fourier involution forces exact vanishing $p_{2d} \equiv 0$ of all degree-$2d$ sum-of-squares blocks. Third, we pair compact Markov--Luk\'acs envelopes and a graded crescent recurrence basis with GPU and $106$-bit double-double interior-point candidate optimization and exact dyadic congruence absorption to obtain zero-float exact rational sum-of-squares certificates improving the best known general Euclidean sphere-packing upper bounds across all twelve open dimensions $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$ (surpassing both Cohn--de Laat--Salmon and Tutunov et al.), together with converged double-precision GPU lattice three-point bounds up to degree $d = 16$. All twelve rational Euclidean certificates are verified in exact rational arithmetic by a standalone zero-float Python standard-library verifier, while the discrete periodic and lattice three-point deduction theorems, top-degree facial reduction, Laguerre--Fourier binomial involution, even-dimension $\pi$-cancellation, integer sum-of-squares quadratic-form nonnegativity theorems, radial Mercer kernel positive semidefiniteness, and rational record inequalities ($46$ audited declarations in total) are formally verified in the pure \texttt{Lean~4} kernel with zero \texttt{sorry} declarations and zero custom axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+The sphere packing problem asks for the supremum $\Delta_n$ of the fraction of $n$-dimensional Euclidean space $\R^n$ covered by congruent balls with pairwise disjoint interiors \cite{ConwaySloane1999,Cohn2002}. Exact values of $\Delta_n$ are known only for $n = 1$ ($\Delta_1 = 1$), $n = 2$ ($\Delta_2 = \pi/\sqrt{12}$, Thue), $n = 3$ ($\Delta_3 = \pi/\sqrt{18}$, Hales \cite{Hales2005}), $n = 8$ ($\Delta_8 = \pi^4/384$, Viazovska \cite{Viazovska2017}), and $n = 24$ ($\Delta_{24} = \pi^{12}/479001600$, Cohn, Kumar, Miller, Radchenko, and Viazovska \cite{CKMRV2017}). When centers are restricted to form a lattice $\Lambda \subset \R^n$, the optimal lattice packing density $\Delta_{\mathrm{lat}, n}$ is known for $1 \le n \le 8$ and $n = 24$ \cite{ConwaySloane1999,CohnKumar2009}.
+
+Following Delsarte's linear programming method for codes on compact association schemes \cite{Delsarte1972}, Cohn and Elkies \cite{CohnElkies2003} introduced the two-point linear programming bound for sphere packing in $\R^n$. Although the two-point bound is sharp in dimensions $1, 2, 8,$ and $24$ \cite{CohnElkies2003,Viazovska2017,CKMRV2017}, combining the dual linear programming lower bounds of Cohn and Triantafillou \cite{CohnTriantafillou2021} and Li \cite{Li2025} with known upper bounds \cite{Hales2005,CohnDeLaatSalmon2022} proves that the two-point bound is strictly non-sharp in dimensions $3, 4, 12,$ and $16$, and high-precision linear-programming and modular-bootstrap calculations \cite{CohnElkies2003,CohnZhao2014,ACHLT2020} (see also \cite{SardariZargar2024}) indicate gaps between the two-point bound and the densest known packings in every open dimension $n \notin \{1, 2, 8, 24\}$.
+
+To go beyond pair correlations, two main lines of convex relaxation have been developed. On compact spaces, Musin \cite{Musin2008} and Pfender \cite{Pfender2007} strengthened two-point bounds via copositive modifications, while Schrijver \cite{Schrijver2005}, Bachoc and Vallentin \cite{BachocVallentin2008}, and de Laat and Vallentin \cite{DeLaatVallentin2015} developed semidefinite programming hierarchies based on three-point and $k$-point correlation functions (see also \cite{GMS2012,DeLaat2020,DDFV2014}). In Euclidean space, de Laat, Oliveira, and Vallentin \cite{DeLaatOliveiraVallentin2014} first improved upon the Cohn--Elkies bound in dimensions $4$ through $7$ and $9$ by incorporating spherical-code bounds into step modifications. Subsequently, Cohn, de Laat, and Salmon \cite{CohnDeLaatSalmon2022} formulated both a truncated three-point bound for general sphere packings in $\R^n$ (Theorem~\ref{thm:eucl-3pt} below) and an untruncated three-point bound for lattice sphere packings (Theorem~\ref{thm:lattice-bound} below), establishing improved upper bounds across dimensions $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$ at trivariate polynomial degree $d_3 = 9$ and lattice bounds up to degree $d = 13$. Very recently, Tutunov, Maraval, Grosnit, Li, Wang, and Bou-Ammar \cite{Tutunov2025} combined reinforcement-learning truncation radius search with higher-degree solver runs to tighten the numerical general sphere-packing bounds in dimensions $n \in \{4,\dots,7, 9,\dots,16\}$.
+
+Despite this progress, three structural and computational obstacles have limited both the algebraic certification and the high-degree convergence of Euclidean and lattice three-point bounds:
+\begin{enumerate}
+\item \emph{Transcendental $\pi$-contamination in rigorous certificates.} In the standard parametrization $f_2(x) = p_2(|x|^2) e^{-\pi |x|^2}$, the Laguerre--Fourier formulas \cite[Section~5.1 and Lemma~5.4]{CohnDeLaatSalmon2022} multiply degree-$k$ terms by $\pi^{-k}$, while the Taylor domination of $e^{-\pi |x|^2}$ on $[r^2, R^2]$ introduces polynomials in $\pi$. Consequently, Cohn, de Laat, and Salmon had to verify semidefinite feasibility via interval ball arithmetic in \texttt{Arb} \cite{Johansson2017} after floating-point \texttt{SDPA-GMP} solves \cite{Yamashita2012}, rather than producing exact rational sum-of-squares identities over $\Q$.
+\item \emph{Top-degree degeneracy and Vandermonde ill-conditioning in the lattice bound.} In Section~6.3 of \cite{CohnDeLaatSalmon2022}, Cohn, de Laat, and Salmon observed empirically that several diagonal entries of the multivariable sum-of-squares matrices vanish identically and had to be pruned manually before interval Cholesky verification; moreover, enforcing trivariate Fourier constraints via monomial or node collocation produces condition numbers exceeding $10^{12}$ by $d = 8$, halting previous lattice computations at $d = 13$ and causing fixed-$r$ ($r = 1$) lattice bounds to degrade above the two-point bound when $n > 9$.
+\item \emph{Crescent ill-conditioning and bit-depth growth in high-degree Euclidean certificates.} At trivariate degrees $d_3 \ge 10$ and radial degrees $d_2 \ge 28$, the semialgebraic shell $\{(u, v, t) : \rho \le u, v \le \mathcal{R},\; uv \ge t^2,\; u + v - 2t \ge \rho\}$ projects onto a thin crescent $(u+v)^2 \ge 4uv$ in symmetric coordinates $(u+v, uv)$, causing naive monomial Vandermonde matrices to reach condition numbers $\sim 10^{15}$ while full Arnoldi orthogonalization chains $\binom{d_3+3}{3}$ rational divisions ($\sim 3{,}500$-bit denominators).
+\end{enumerate}
+
+\subsection*{Summary of main contributions}
+
+In this paper we resolve all three obstacles and combine the resulting algebraic theory with GPU-accelerated interior-point optimization and multi-layered formal verification:
+
+\begin{enumerate}
+\item \emph{Dimensionless rational reduction and $\pi$-cancellation (Section~\ref{sec:dimensionless}).} By passing to dimensionless invariants $(\tilde{u}, \tilde{v}, \tilde{t}) = \pi(|x|^2, |y|^2, \langle x, y \rangle)$ and choosing rational dimensionless squared radii $\rho = \pi r^2 \in \Q_{>0}$ and $\mathcal{R} = \pi R^2 \in \Q_{>0}$ (rather than rational $r, R$), we prove in Lemma~\ref{lem:rational-fourier} and Theorem~\ref{thm:pi-cancel} that every transcendental factor of $\pi$ disappears from the radial and trivariate Fourier operators and from the exponential envelope $e^{-\tilde{u}}$ on $[\rho, \mathcal{R}]$. Furthermore, in every even dimension $n = 2m$, $\vol(B_{r/2}^{2m}) = \frac{\pi^m}{m!}(r/2)^{2m} = \frac{1}{m!}(\rho/4)^m \in \Q$ cancels $\pi^m$ identically, producing purely rational density upper bounds $\Delta_{2m} \le Q_{2m} \in \Q$; in every odd dimension $n = 2m+1$, setting $\rho = \tau^2$ with $\tau \in \Q_{>0}$ eliminates all algebraic square roots to give $\Delta_{2m+1} \le Q_{2m+1}/\sqrt{\pi}$ with $Q_{2m+1} \in \Q$. Corollary~\ref{cor:lattice-rational} establishes the analogous $\pi$-free reduction $\Delta_{\mathrm{lat}, 2m}^2 \le Q_{\mathrm{lat}, 2m} \in \Q$ for the lattice three-point bound.
+
+\item \emph{Simultaneous orthonormal $\pm 1$ eigenbasis, top-degree-$2d$ facial reduction, and Gaussian scale optimization for the lattice bound (Section~\ref{sec:lattice-theory}).} In Theorem~\ref{thm:simultaneous-eigenbasis} we prove that the symmetrized generalized Laguerre--Gegenbauer functions (defined in~\eqref{eq:psi-hat-def})
+\[
+\widehat{\Psi}_{k, a, b}(\tilde{u}, \tilde{v}, \tilde{\tau}) = \operatorname{Sym}_{a,b}\!\bigl(\hat{\phi}_{k,a}(2\tilde{u})\hat{\phi}_{k,b}(2\tilde{v})\bigr)\,(4\tilde{u}\tilde{v})^k \widehat{P}_{2k}^n\!\left(\sqrt{\frac{\tilde{\tau}}{\tilde{u}\tilde{v}}}\right)
+\]
+are simultaneously $\pm 1$ eigenfunctions of the trivariate lattice Fourier operator ($\Flat(\widehat{\Psi}_{k,a,b}) = (-1)^{a+b}\widehat{\Psi}_{k,a,b}$) and $L^2$-orthonormal across all angular and radial indices $(k, a, b)$ under a single fixed Gaussian-spherical product measure $\mu$, because the factor $(4\tilde{u}\tilde{v})^{2k} = (z_1 z_2)^{2k}$ shifts the base radial weight $(z_1 z_2)^{n/2-1} e^{-z_1-z_2}$ precisely to the $\text{Laguerre}(2k + n/2 - 1)$ orthogonality weight for every $k \ge 0$. Consequently, exact Gauss--Laguerre--Jacobi quadrature extracts polynomial coefficients with condition number $1$ and zero Vandermonde matrix inversion. In Theorem~\ref{thm:facial-reduction} we prove from first principles that on the top homogeneous weighted-degree-$2d$ component $p_{2d}$ (where $2k + a + b = 2d$, so $a + b$ is even), the Fourier operator acts as $+1$ ($\Flat(p)_{2d} = +p_{2d}$), which together with asymptotic primal negativity and dual positivity on the open Gram cone forces $p_{2d} \equiv 0$ identically. This provides a structural proof of Cohn, de Laat, and Salmon's empirical zero-diagonal observation \cite[Section~6.3]{CohnDeLaatSalmon2022} and restores strict Slater interiority up to $d = 16$. In Proposition~\ref{prop:scale-opt} we show that although Theorem~\ref{thm:lattice-bound} is scale-invariant as $d \to \infty$, optimizing the finite-degree dimensionless scale $\rho = \pi r^2$ accelerates convergence in $\R^4$ toward the $D_4$ density $\pi^2/16$ and overcomes the $n > 9$ fixed-scale ($r = 1$) barrier noted in \cite[Section~6.2]{CohnDeLaatSalmon2022}.
+
+\item \emph{Compact two-scale rational SOS certificates and graded crescent recurrence bases (Section~\ref{sec:certifier}).} We formulate a compact Markov--Luk\'acs Chebyshev coupling identity with rational alternating Taylor envelopes for decoupled two-scale Gaussians $e^{-\gamma \pi(|x|^2 + |y|^2)}$ ($\gamma \in \Q_{>0}$), paired with a $(d_3 + \lfloor d_3/2 \rfloor + 1)$-level graded recurrence rational basis ($\mathrm{level}(c, b, a) = c + 3b + a$) that separates $(u+v)^2$ from $uv$ on the thin crescent while bounding the nilpotency index of the off-diagonal transition factor $N = D^{-1} U - I$ to at most $19$ levels ($149$--$187$-bit dyadic inverse denominators across $d_3 \in \{10, 11, 12\}$ versus $\sim 3{,}500$ bits for full Arnoldi). Mixed-precision $106$-bit double-double Mehrotra central-path polishing and $256$-bit fixed-point Wilkinson iterative refinement followed by exact integer congruence absorption produce strictly positive definite rational Gram matrices verified in zero-float arithmetic via Bareiss symmetric-pivoted $LDL^\top$ and scaled diagonally dominant sum-of-squares (\texttt{SDD-SOS}) decompositions.
+
+\item \emph{Improved upper bounds across all twelve open dimensions and multi-layered formal verification (Sections~\ref{sec:verification}--\ref{sec:results}).} Across every open dimension $n \in \{4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16\}$, our exact $\Q$-certified bounds strictly improve upon both Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} and Tutunov et al.\ \cite{Tutunov2025} (Tables~\ref{tab:euclidean-main} and~\ref{tab:rational-params}).
+\end{enumerate}
+
+\subsection*{Verification architecture and trust boundary}
+
+To ensure complete transparency between formal machine proofs, exact rational polynomial verification, and floating-point numerical optimization, our results are partitioned into three explicitly delineated layers:
+\begin{itemize}
+\item \emph{Layer 1: Pure-kernel \texttt{Lean~4} formal proofs ($46$ declarations, zero external dependencies).} In \texttt{SpherePackingCert} (built on pure \texttt{Lean~4} \texttt{Init} with zero \texttt{sorry} declarations, zero \texttt{native\_\allowbreak decide} calls, and zero custom axioms), we formally prove the discrete periodic three-point packing inequality (\texttt{threePoint\allowbreak Packing\_\allowbreak sound}), the bivariate lattice three-point inequality (\texttt{lattice\allowbreak ThreePoint\_\allowbreak sound}), the top-degree-$2d$ facial reduction lemma (\texttt{lattice\allowbreak TopDegree\_\allowbreak pointwise\_\allowbreak zero}), the alternating binomial identity underlying the Laguerre--Fourier involution (\texttt{altTwoPow\allowbreak Binom\_\allowbreak eq\_\allowbreak negOnePow}), the cross-multiplied ring identity underlying even-dimension $\pi$-cancellation (\texttt{evenPiCancel\_\allowbreak crossMul}), the soundness of integer Bareiss/$LDL^\top$ and \texttt{SDD-SOS} quadratic-form nonnegativity certificates (\texttt{intSOS\_\allowbreak quadForm\_\allowbreak nonneg}, \texttt{intSDDSOS\_\allowbreak quadForm\_\allowbreak nonneg}), kernel-reduced positive semidefiniteness of the radial Mercer matrix $A_0^{\Q}$ for each of the twelve dimensions, and exact cross-multiplied integer inequalities verifying strict improvement over all prior bounds in all twelve dimensions.
+\item \emph{Layer 2: Standalone zero-float pure-stdlib rational certificate verification.} For all twelve Euclidean upper bounds in Table~\ref{tab:euclidean-main}, the full rational sum-of-squares certificates (\texttt{cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n\{4..16\}.json.xz}, comprising $82$ to $116$ symmetric rational matrix blocks per dimension) are verified from first principles using zero floating-point operations by a self-contained Python~$3$ standard-library script (\texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py}, importing only \texttt{fractions}, \texttt{math}, \texttt{operator}, \texttt{json}, and \texttt{lzma}), checking strict positive definiteness of every block over $\Q$, alternating Taylor remainder validity, and exact $0/1$ coefficient residuals across all univariate and trivariate polynomial identities.
+\item \emph{Layer 3: GPU interior-point candidate search and high-degree lattice exploration.} Candidate primal solutions for the Euclidean certificates and high-degree ($d = 14, 15, 16$) numerical bounds for the lattice three-point relaxation (Section~\ref{subsec:lattice-numerics}) are computed using a custom GPU-accelerated Nesterov--Todd primal-dual interior-point solver (augmented for high-ratio Euclidean relaxations by a $106$-bit double-double Mehrotra central-path polisher). The Euclidean bounds in Table~\ref{tab:euclidean-main} do not rely on trusting the floating-point solver, because every candidate is converted into an exact rational certificate verified by Layer~2; by contrast, the high-degree lattice bounds in Section~\ref{subsec:lattice-numerics} are reported explicitly as primal-dual converged IEEE-754 double-precision SDP bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$).
+\end{itemize}
+
+\section{Dimensionless Rational Reduction and \texorpdfstring{$\pi$}{pi}-Cancellation}\label{sec:dimensionless}
+
+We adopt the Fourier transform normalization
+\[
+\widehat{f}(y) = \int_{\R^n} f(x) e^{-2\pi i \langle x, y \rangle}\, dx
+\]
+used in \cite{CohnElkies2003,CohnDeLaatSalmon2022}. For convenience we recall the two foundational three-point theorems of Cohn, de Laat, and Salmon.
+
+\begin{theorem}[{Truncated Euclidean three-point bound \cite[Theorem~1.1]{CohnDeLaatSalmon2022}}]\label{thm:eucl-3pt}
+Let $0 < r < R$. Suppose $f_2 \colon \R^n \to \R$ is continuous and integrable with $\widehat{f}_2(0) = 1$ and $\widehat{f}_2(y) \ge 0$ for all $y \in \R^n$, and suppose $f_3 \colon \R^n \times \R^n \to \R$ is continuous and positive definite as a kernel ($f_3 \succeq 0$). If
+\begin{align}
+f_2(x) + f_3(x, 0) + f_3(0, x) + f_3(x, x) &\le 0 \quad \text{whenever } r \le |x| \le R, \label{eq:thm11-coup}\\
+f_2(x) &\le 0 \quad \text{whenever } |x| \ge R, \label{eq:thm11-tail}\\
+f_3(x, y) &\le 0 \quad \text{whenever } r \le |x|, |y| \le R \text{ and } |x - y| \ge r, \label{eq:thm11-shell}
+\end{align}
+then the sphere packing density in $\R^n$ satisfies
+\begin{equation}\label{eq:thm11-bound}
+\Delta_n \le \vol(B_{r/2}^n)\bigl(f_2(0) + f_3(0, 0)\bigr),
+\end{equation}
+where $B_{r/2}^n \subset \R^n$ is the closed Euclidean ball of radius $r/2$.
+\end{theorem}
+
+\begin{theorem}[{Lattice three-point bound \cite[Theorem~1.4]{CohnDeLaatSalmon2022}}]\label{thm:lattice-bound}
+Let $r > 0$ and set
+\[
+S_{\mathrm{lat}, n}(r) = \bigl\{(x, y) \in \R^n \times \R^n : |x|, |y|, |x+y|, |x-y| \in \{0\} \cup [r, \infty)\bigr\}.
+\]
+Suppose $f \colon \R^n \times \R^n \to \R$ is continuous and integrable with $\widehat{f}(0, 0) = 1$, $\widehat{f}(\xi, \eta) \ge 0$ for all $\xi, \eta \in \R^n$, and $f(x, y) \le 0$ for all $(x, y) \in S_{\mathrm{lat}, n}(r) \setminus \{(0, 0)\}$. Then the lattice sphere packing density in $\R^n$ satisfies
+\begin{equation}\label{eq:thm13-bound}
+\Delta_{\mathrm{lat}, n} \le \vol(B_{r/2}^n)\sqrt{f(0, 0)}.
+\end{equation}
+\end{theorem}
+
+\subsection{Dimensionless coordinates and \texorpdfstring{$\pi$}{pi}-free Fourier operators}
+
+In \cite[Section~5]{CohnDeLaatSalmon2022}, the radial function is parametrized as $f_2(x) = p_2(|x|^2) e^{-\pi |x|^2}$ with $r = 1$ and $p_2 \in \R[u]$. Under that parametrization, the Fourier transform of $|x|^{2k} e^{-\pi |x|^2}$ equals $\frac{k!}{\pi^k} L_k^{n/2-1}(\pi |y|^2) e^{-\pi |y|^2}$, introducing negative powers of $\pi$ into the linear constraints and positive powers of $\pi$ into the argument $\pi |y|^2$ and the exponential $e^{-\pi |x|^2}$.
+
+Instead of fixing $r \in \Q$, we absorb $\pi$ into the quadratic invariants:
+\begin{equation}\label{eq:dimless-vars}
+\tilde{u} = \pi |x|^2, \qquad \tilde{v} = \pi |y|^2, \qquad \tilde{t} = \pi \langle x, y \rangle, \qquad \tilde{\tau} = \tilde{t}^2 = \pi^2 \langle x, y \rangle^2,
+\end{equation}
+and select rational dimensionless squared-radius parameters
+\begin{equation}\label{eq:dimless-radii}
+\rho = \pi r^2 \in \Q_{>0}, \qquad \mathcal{R} = \pi R^2 \in \Q_{>0} \quad (0 < \rho < \mathcal{R}).
+\end{equation}
+
+Recall the generalized Laguerre polynomial of degree $k$ and index $\alpha > -1$,
+\[
+\refstepcounter{equation}\tag{\theequation}\label{eq:laguerre-def}
+L_k^{\alpha}(z) = \sum_{j=0}^{k} \frac{(-1)^j}{j!} \binom{k + \alpha}{k - j} z^j, \qquad \binom{k + \alpha}{m} = \frac{1}{m!}\prod_{s=0}^{m-1} (k + \alpha - s),
+\]
+which has coefficients in $\Q$ whenever $\alpha \in \frac{1}{2}\Z$ (as holds for $\alpha = n/2 - 1$ and $\alpha = 2k + n/2 - 1$ in every integer dimension $n \ge 1$). Similarly, following \cite[Section~5]{CohnDeLaatSalmon2022}, let $P_{\ell}^n(w) := P_{\ell}^{((n-3)/2, (n-3)/2)}(w)$ denote the symmetric Jacobi (ultraspherical) polynomial orthogonal on $[-1, 1]$ with respect to $(1 - w^2)^{(n-3)/2}\, dw$, satisfying $P_{\ell}^n(1) = \binom{\ell + (n-3)/2}{\ell} \in \Q_{>0}$ and $P_{\ell}^n(w) \in \Q[w]$ for every $n \ge 2$ and $\ell \ge 0$.
+
+\begin{lemma}[Rationality and involution of the dimensionless Laguerre--Fourier operators]\label{lem:rational-fourier}
+Let $n \ge 2$ be an integer.
+\begin{enumerate}
+\item[(a)] Define $f_2(x) = \tilde{p}_2(\pi |x|^2) e^{-\pi |x|^2}$ for $\tilde{p}_2 \in \Q[\tilde{u}]$. Then $\widehat{f}_2(y) = \Ftilde(\tilde{p}_2)(\pi |y|^2) e^{-\pi |y|^2}$, where $\Ftilde \colon \Q[\tilde{u}] \to \Q[\tilde{u}]$ is the degree-preserving $\Q$-linear involution determined on monomials by
+\[
+\refstepcounter{equation}\tag{\theequation}\label{eq:ftilde-monomial}
+\Ftilde(\tilde{u}^k) = k!\, L_k^{\frac{n}{2}-1}(\tilde{u}) = \sum_{j=0}^{k} (-1)^j \binom{k}{j} \left(\prod_{m=j+1}^{k}\left(\frac{n}{2} - 1 + m\right)\right) \tilde{u}^j \in \Q[\tilde{u}],
+\]
+and on shifted-argument Laguerre polynomials by $\Ftilde\bigl(L_k^{\frac{n}{2}-1}(2\tilde{u})\bigr) = (-1)^k L_k^{\frac{n}{2}-1}(2\tilde{u})$. In particular, $\Ftilde^2 = \mathrm{id}$.
+\item[(b)] For $n \ge 3$, define $f(x, y) = \tilde{p}(\pi |x|^2, \pi |y|^2, \pi^2 \langle x, y \rangle^2)\, e^{-\pi(|x|^2 + |y|^2)}$, where $\tilde{p}(\tilde{u}, \tilde{v}, \tilde{\tau})$ belongs to $\bigoplus_{k=0}^{d} \tilde{\tau}^k \Q[\tilde{u}, \tilde{v}]_{2d-2k}$. Then $\widehat{f}(\xi, \eta) = \Flat(\tilde{p})(\pi |\xi|^2, \pi |\eta|^2, \pi^2 \langle \xi, \eta \rangle^2)\, e^{-\pi(|\xi|^2 + |\eta|^2)}$, where $\Flat$ is the degree-preserving $\Q$-linear involution determined on the basis elements
+\[
+\Phi_{k, a, b}(\tilde{u}, \tilde{v}, \tilde{\tau}) = \tilde{u}^a \tilde{v}^b (\tilde{u}\tilde{v})^k P_{2k}^n\!\left(\sqrt{\frac{\tilde{\tau}}{\tilde{u}\tilde{v}}}\right) \in \Q[\tilde{u}, \tilde{v}, \tilde{\tau}]
+\]
+by
+\[
+\refstepcounter{equation}\tag{\theequation}\label{eq:flat-basis}
+\Flat(\Phi_{k, a, b})(\tilde{u}, \tilde{v}, \tilde{\tau}) = a!\, b!\, L_a^{2k + \frac{n}{2} - 1}(\tilde{u})\, L_b^{2k + \frac{n}{2} - 1}(\tilde{v})\, (\tilde{u}\tilde{v})^k P_{2k}^n\!\left(\sqrt{\frac{\tilde{\tau}}{\tilde{u}\tilde{v}}}\right) \in \Q[\tilde{u}, \tilde{v}, \tilde{\tau}].
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part~(a), write $\tilde{u}^k = \pi^k |x|^{2k}$. By \cite[Section~5.1]{CohnDeLaatSalmon2022} (the $k = 0, b = 0$ case of Lemma~5.4), the Fourier transform of $|x|^{2k} e^{-\pi |x|^2}$ is $\frac{k!}{\pi^k} L_k^{n/2-1}(\pi |y|^2) e^{-\pi |y|^2}$. Multiplying by $\pi^k$ cancels $\pi^{-k}$ identically and yields \eqref{eq:ftilde-monomial}. Expanding \eqref{eq:laguerre-def} gives
+\[
+k!\, L_k^{\alpha}(\tilde{u}) = \sum_{j=0}^{k} (-1)^j \frac{k!}{j!(k-j)!} \left(\prod_{m=j+1}^{k}(\alpha + m)\right) \tilde{u}^j \in \Q[\tilde{u}]
+\]
+since $\alpha = n/2 - 1 \in \frac{1}{2}\Z$. Because $f_2$ is radial and real-valued, Fourier inversion on $\R^n$ reads $\widehat{\widehat{f}_2}(x) = f_2(-x) = f_2(x)$, so $\Ftilde^2 = \mathrm{id}$. Directly at the algebraic level, applying $\Ftilde$ to $L_k^{\alpha}(2\tilde{u}) = \sum_{r=0}^k \frac{(-2)^r}{r!}\binom{k+\alpha}{k-r}\tilde{u}^r$ and setting $r = j + s$ reduces the coefficient of $\tilde{u}^j$ ($0 \le j \le k$) to
+\[
+\frac{(-1)^j (-2)^j}{j!} \binom{k+\alpha}{k-j} \sum_{s=0}^{k-j} (-2)^s \binom{k-j}{s} = \frac{2^j}{j!} \binom{k+\alpha}{k-j} (-1)^{k-j} = (-1)^k \frac{(-2)^j}{j!} \binom{k+\alpha}{k-j},
+\]
+via the alternating binomial sum $\sum_{s=0}^m (-2)^s \binom{m}{s} = (1 - 2)^m = (-1)^m$ (formally verified over $\Z$ as \texttt{altTwoPowBinom\_eq\_negOnePow} in Section~\ref{sec:verification}).
+
+For part~(b), since $P_{2k}^n$ contains only even powers of its argument, $(\tilde{u}\tilde{v})^k P_{2k}^n(\sqrt{\tilde{\tau}/(\tilde{u}\tilde{v})})$ is a polynomial in $(\tilde{u}\tilde{v}, \tilde{\tau})$ with rational coefficients. Writing
+\[
+\Phi_{k,a,b}(\pi |x|^2, \pi |y|^2, \pi^2 \langle x, y \rangle^2) = \pi^{a+b+2k} |x|^{2a+2k} |y|^{2b+2k} P_{2k}^n\!\left(\frac{\langle x, y \rangle}{|x|\,|y|}\right)
+\]
+and applying \cite[Lemma~5.4]{CohnDeLaatSalmon2022}, the Fourier transform multiplies by $\frac{a!b!}{\pi^{a+b}}$ while $|x|^{2k}|y|^{2k}$ combines with $\pi^{2k}$ to form $(\pi|\xi|^2)^k (\pi|\eta|^2)^k = (\tilde{u}\tilde{v})^k$. Every power of $\pi$ cancels, giving \eqref{eq:flat-basis}. Since $f(-x, -y) = f(x, y)$, bivariate Fourier inversion gives $\Flat^2 = \mathrm{id}$.
+\end{proof}
+
+\subsection{Exact \texorpdfstring{$\pi$}{pi}-cancellation in the sphere-packing density formula}
+
+\begin{theorem}[Dimensionless rational three-point density bound]\label{thm:pi-cancel}
+Let $0 < \rho < \mathcal{R}$ be rational numbers, let $\gamma \in \Q_{>0}$, and suppose $\tilde{p}_2 \in \Q[\tilde{u}]$ and $\tilde{p}_3 \in \Q[\tilde{u}, \tilde{v}, \tilde{t}]$ are symmetric polynomials ($\tilde{p}_3(\tilde{u}, \tilde{v}, \tilde{t}) = \tilde{p}_3(\tilde{v}, \tilde{u}, \tilde{t})$) satisfying:
+\begin{enumerate}
+\item[(i)] $\Ftilde(\tilde{p}_2)(0) = 1$ and $\Ftilde(\tilde{p}_2)(\tilde{u}) \ge 0$ for all $\tilde{u} \ge 0$;
+\item[(ii)] the kernel $K_3(x, y) = \tilde{p}_3(\pi |x|^2, \pi |y|^2, \pi \langle x, y \rangle) e^{-\gamma \pi (|x|^2 + |y|^2)}$ is positive definite on $\R^n \times \R^n$;
+\item[(iii)] $\tilde{p}_2(\tilde{u}) \le 0$ for all $\tilde{u} \ge \mathcal{R}$;
+\item[(iv)] for all $\tilde{u} \in [\rho, \mathcal{R}]$,
+\[
+\tilde{p}_2(\tilde{u}) + 2\tilde{p}_3(\tilde{u}, 0, 0) e^{(1 - \gamma)\tilde{u}} + \tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) e^{(1 - 2\gamma)\tilde{u}} \le 0;
+\]
+\item[(v)] $\tilde{p}_3(\tilde{u}, \tilde{v}, \tilde{t}) \le 0$ for all $(\tilde{u}, \tilde{v}, \tilde{t}) \in \R^3$ satisfying $\rho \le \tilde{u}, \tilde{v} \le \mathcal{R}$, $\tilde{t}^2 \le \tilde{u}\tilde{v}$, and $\tilde{u} + \tilde{v} - 2\tilde{t} \ge \rho$.
+\end{enumerate}
+Then:
+\begin{enumerate}
+\item[(a)] If $n = 2m$ is even, the Euclidean sphere packing density in $\R^{2m}$ satisfies the transcendental-free exact rational upper bound
+\[
+\refstepcounter{equation}\tag{\theequation}\label{eq:even-rational-bound}
+\Delta_{2m} \le \frac{1}{m!}\left(\frac{\rho}{4}\right)^m \bigl(\tilde{p}_2(0) + \tilde{p}_3(0, 0, 0)\bigr) \in \Q.
+\]
+\item[(b)] If $n = 2m + 1$ is odd and $\rho = \tau^2$ with $\tau \in \Q_{>0}$, the Euclidean sphere packing density in $\R^{2m+1}$ satisfies the square-root-free upper bound
+\[
+\refstepcounter{equation}\tag{\theequation}\label{eq:odd-rational-bound}
+\Delta_{2m+1} \le \frac{Q_{2m+1}}{\sqrt{\pi}}, \qquad Q_{2m+1} = \frac{\tau^{2m+1}}{2^m (2m+1)!!}\bigl(\tilde{p}_2(0) + \tilde{p}_3(0, 0, 0)\bigr) \in \Q.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $r = \sqrt{\rho/\pi} > 0$ and $R = \sqrt{\mathcal{R}/\pi} > r$, and define $f_2(x) = \tilde{p}_2(\pi |x|^2) e^{-\pi |x|^2}$ and $f_3(x, y) = \tilde{p}_3(\pi |x|^2, \pi |y|^2, \pi \langle x, y \rangle) e^{-\gamma \pi (|x|^2 + |y|^2)}$. By Lemma~\ref{lem:rational-fourier}(a) and hypothesis~(i), $\widehat{f}_2(0) = \Ftilde(\tilde{p}_2)(0) = 1$ and $\widehat{f}_2(y) \ge 0$ for all $y \in \R^n$. Hypothesis~(ii) states $f_3 \succeq 0$. For $|x| \ge R$ we have $\tilde{u} = \pi |x|^2 \ge \pi R^2 = \mathcal{R}$, so~(iii) implies~\eqref{eq:thm11-tail}. For $r \le |x| \le R$ we have $\tilde{u} = \pi |x|^2 \in [\rho, \mathcal{R}]$, and multiplying $f_2(x) + 2f_3(x, 0) + f_3(x, x)$ by $e^{\tilde{u}} > 0$ yields the left-hand side of~(iv), verifying~\eqref{eq:thm11-coup}. Whenever $r \le |x|, |y| \le R$ and $|x - y| \ge r$, Cauchy--Schwarz gives $\tilde{t}^2 \le \tilde{u}\tilde{v}$ while $\pi |x - y|^2 = \tilde{u} + \tilde{v} - 2\tilde{t} \ge \rho$, so~(v) implies~\eqref{eq:thm11-shell}. Thus Theorem~\ref{thm:eucl-3pt} yields $\Delta_n \le \vol(B_{r/2}^n)(\tilde{p}_2(0) + \tilde{p}_3(0, 0, 0))$.
+
+When $n = 2m$, substituting $r^2 = \rho/\pi$ into $\vol(B_{r/2}^{2m}) = \frac{\pi^m}{\Gamma(m+1)}(r/2)^{2m}$ gives
+\[
+\vol(B_{r/2}^{2m}) = \frac{\pi^m}{m!} \left(\frac{\rho}{4\pi}\right)^m = \frac{1}{m!}\left(\frac{\rho}{4}\right)^m \in \Q,
+\]
+proving~\eqref{eq:even-rational-bound}. When $n = 2m + 1$ and $\rho = \tau^2$, recall $\Gamma(m + \frac{3}{2}) = \frac{(2m+1)!!}{2^{m+1}}\sqrt{\pi}$; substituting $r = \tau/\sqrt{\pi}$ into $\vol(B_{r/2}^{2m+1}) = \frac{\pi^{m+1/2}}{\Gamma(m+3/2)}(r/2)^{2m+1}$ gives
+\[
+\vol(B_{r/2}^{2m+1}) = \frac{\pi^{m+1/2}}{\frac{(2m+1)!!}{2^{m+1}}\sqrt{\pi}} \cdot \frac{\tau^{2m+1}}{2^{2m+1}\pi^{m+1/2}} = \frac{\tau^{2m+1}}{2^m (2m+1)!!\,\sqrt{\pi}},
+\]
+proving~\eqref{eq:odd-rational-bound}.
+\end{proof}
+
+\begin{corollary}[Dimensionless rational reduction of the lattice three-point bound]\label{cor:lattice-rational}
+Let $n \ge 3$ and $\rho \in \Q_{>0}$, and suppose $\tilde{p}(\tilde{u}, \tilde{v}, \tilde{\tau}) \in \bigoplus_{k=0}^{d} \tilde{\tau}^k \Q[\tilde{u}, \tilde{v}]_{2d-2k}$ is symmetric ($\tilde{p}(\tilde{u}, \tilde{v}, \tilde{\tau}) = \tilde{p}(\tilde{v}, \tilde{u}, \tilde{\tau})$) and satisfies $\Flat(\tilde{p})(0, 0, 0) = 1$, $\Flat(\tilde{p})(\tilde{u}, \tilde{v}, \tilde{\tau}) \ge 0$ whenever $\tilde{u}, \tilde{v} \ge 0$ and $0 \le \tilde{\tau} \le \tilde{u}\tilde{v}$, $\tilde{p}(\tilde{u}, \tilde{u}, \tilde{u}^2) \le 0$ and $\tilde{p}(\tilde{u}, 0, 0) \le 0$ for $\tilde{u} \ge \rho$, and $\tilde{p}(\tilde{u}, \tilde{v}, \tilde{\tau}) \le 0$ whenever $(\tilde{u} - \rho)(\tilde{v} - \rho) \ge 0$, $\tilde{u} + \tilde{v} - 2\rho \ge 0$, $0 \le \tilde{\tau} \le \tilde{u}\tilde{v}$, and $(\tilde{u} + \tilde{v} - \rho)^2 - 4\tilde{\tau} \ge 0$. Then for $n = 2m$,
+\[
+\Delta_{\mathrm{lat}, 2m}^2 \le \frac{1}{(m!)^2}\left(\frac{\rho}{4}\right)^{2m} \tilde{p}(0, 0, 0) \in \Q,
+\]
+and for $n = 2m + 1$,
+\[
+\pi\, \Delta_{\mathrm{lat}, 2m+1}^2 \le \frac{\rho^{2m+1}}{4^m \bigl((2m+1)!!\bigr)^2}\, \tilde{p}(0, 0, 0) \in \Q.
+\]
+\end{corollary}
+
+\begin{proof}
+Set $r = \sqrt{\rho/\pi}$ and $f(x, y) = \tilde{p}(\pi |x|^2, \pi |y|^2, \pi^2 \langle x, y \rangle^2) e^{-\pi(|x|^2 + |y|^2)}$, apply \cite[Section~5.2]{CohnDeLaatSalmon2022} together with Lemma~\ref{lem:rational-fourier}(b) and Theorem~\ref{thm:lattice-bound}, and square the volume expressions from Theorem~\ref{thm:pi-cancel}.
+\end{proof}
+
+\section{Simultaneous Orthonormal Eigenbasis and Facial Reduction for the Lattice Three-Point Bound}\label{sec:lattice-theory}
+
+Let $n \ge 3$ and $d \ge 1$. Assign weighted degrees $\deg_{\mathrm{w}}(\tilde{u}) = \deg_{\mathrm{w}}(\tilde{v}) = 1$ and $\deg_{\mathrm{w}}(\tilde{\tau}) = 2$, so that the polynomial space of \cite[Section~5.2]{CohnDeLaatSalmon2022},
+\[
+\mathcal{V}_d = \Bigl\{ p \in \bigoplus_{k=0}^{d} \tilde{\tau}^k \R[\tilde{u}, \tilde{v}]_{2d - 2k} : p(\tilde{u}, \tilde{v}, \tilde{\tau}) = p(\tilde{v}, \tilde{u}, \tilde{\tau}) \Bigr\},
+\]
+consists precisely of $\mathfrak{S}_2$-symmetric polynomials in $(\tilde{u}, \tilde{v}, \tilde{\tau})$ of weighted degree at most $2d$.
+
+\subsection{Single-measure simultaneous \texorpdfstring{$L^2$}{L2}-orthonormality and \texorpdfstring{$\pm 1$}{+-1} Fourier diagonalization}
+
+In standard Laguerre expansions, varying the angular harmonic index $k \in \{0, \dots, d\}$ shifts the Laguerre parameter $\alpha_k = 2k + \frac{n}{2} - 1$, which ordinarily associates each $k$-sector with a different radial measure. The next theorem shows that the geometric prefactor $(4\tilde{u}\tilde{v})^k$ in Lemma~\ref{lem:rational-fourier}(b) absorbs this shift so that all $(k, a, b)$ sectors become simultaneously orthonormal under one fixed measure.
+
+\begin{theorem}[Simultaneous orthonormal Fourier--Laguerre--Gegenbauer eigenbasis]\label{thm:simultaneous-eigenbasis}
+On the product domain $(0, \infty)^2 \times (-1, 1)$ with coordinates $(z_1, z_2, w)$ related to $(\tilde{u}, \tilde{v}, \tilde{\tau})$ by $\tilde{u} = z_1/2$, $\tilde{v} = z_2/2$, and $\tilde{\tau} = \tilde{u}\tilde{v} w^2$, define the positive product measure
+\begin{equation}\label{eq:single-measure}
+d\mu(z_1, z_2, w) = z_1^{\frac{n}{2}-1} e^{-z_1}\, dz_1 \; z_2^{\frac{n}{2}-1} e^{-z_2}\, dz_2 \; (1 - w^2)^{\frac{n-3}{2}}\, dw.
+\end{equation}
+For each integer $k \ge 0$, set $\alpha_k = 2k + \frac{n}{2} - 1$, let
+\[
+\hat{\phi}_{k, a}(z) = \sqrt{\frac{a!}{\Gamma(a + \alpha_k + 1)}}\, L_a^{\alpha_k}(z) \quad (a \ge 0), \qquad \widehat{P}_{2k}^n(w) = \frac{P_{2k}^n(w)}{\|P_{2k}^n\|_{L^2([-1,1], (1-w^2)^{(n-3)/2})}},
+\]
+and for $0 \le a \le b$ with $2k + a + b \le 2d$ define the $\mathfrak{S}_2$-symmetric polynomial
+\begin{equation}\label{eq:psi-hat-def}
+\widehat{\Psi}_{k, a, b}(\tilde{u}, \tilde{v}, \tilde{\tau}) =
+\begin{cases}
+\hat{\phi}_{k, a}(2\tilde{u})\, \hat{\phi}_{k, a}(2\tilde{v})\, (4\tilde{u}\tilde{v})^k \widehat{P}_{2k}^n\!\left(\sqrt{\dfrac{\tilde{\tau}}{\tilde{u}\tilde{v}}}\right), & a = b, \\[2ex]
+\dfrac{1}{\sqrt{2}}\bigl(\hat{\phi}_{k, a}(2\tilde{u})\hat{\phi}_{k, b}(2\tilde{v}) + \hat{\phi}_{k, b}(2\tilde{u})\hat{\phi}_{k, a}(2\tilde{v})\bigr)(4\tilde{u}\tilde{v})^k \widehat{P}_{2k}^n\!\left(\sqrt{\dfrac{\tilde{\tau}}{\tilde{u}\tilde{v}}}\right), & a < b.
+\end{cases}
+\end{equation}
+Then $\{\widehat{\Psi}_{k, a, b} : k \ge 0,\; 0 \le a \le b,\; 2k + a + b \le 2d\}$ is a basis of $\mathcal{V}_d$ satisfying both:
+\begin{enumerate}
+\item[(a)] \emph{Exact simultaneous $L^2(\mu)$-orthonormality:}
+\[
+\bigl\langle \widehat{\Psi}_{k, a, b},\, \widehat{\Psi}_{k', a', b'} \bigr\rangle_{L^2(\mu)} = \delta_{k, k'}\, \delta_{a, a'}\, \delta_{b, b'}.
+\]
+\item[(b)] \emph{Exact $\pm 1$ Fourier eigen-involution:}
+\[
+\Flat\bigl(\widehat{\Psi}_{k, a, b}\bigr) = (-1)^{a + b}\, \widehat{\Psi}_{k, a, b}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $4\tilde{u}\tilde{v} = z_1 z_2$, the inner product of $\widehat{\Psi}_{k,a,b}$ and $\widehat{\Psi}_{k',a',b'}$ under $d\mu$ factors into an angular integral over $w \in (-1, 1)$ and a bivariate radial integral over $(z_1, z_2) \in (0, \infty)^2$. By orthogonality and normalization of the Gegenbauer polynomials $\widehat{P}_{2k}^n(w)$ against $(1 - w^2)^{(n-3)/2}\, dw$, the angular integral equals $\delta_{k, k'}$. When $k = k'$, the product of the two geometric factors $(z_1 z_2)^k (z_1 z_2)^k = z_1^{2k} z_2^{2k}$ combines with the base measure weight $z_1^{n/2-1} z_2^{n/2-1} e^{-z_1-z_2}$ to yield
+\[
+z_1^{2k + \frac{n}{2} - 1} e^{-z_1}\, dz_1 \; z_2^{2k + \frac{n}{2} - 1} e^{-z_2}\, dz_2 = z_1^{\alpha_k} e^{-z_1}\, dz_1 \; z_2^{\alpha_k} e^{-z_2}\, dz_2,
+\]
+which is the exact orthogonality weight of $\{\hat{\phi}_{k, m}\}_{m \ge 0}$ on $(0, \infty)^2$. Because $\{\hat{\phi}_{k, m}\}$ is orthonormal in $L^2((0, \infty), z^{\alpha_k} e^{-z} dz)$, the symmetrized tensor products in~\eqref{eq:psi-hat-def} are orthonormal for $0 \le a \le b$, establishing~(a).
+
+For part~(b), observe that for fixed $k$ and any $\alpha = \alpha_k$, expanding $L_a^{\alpha}(2\tilde{u}) = \sum_{r=0}^a \frac{(-2)^r}{r!}\binom{a+\alpha}{a-r}\tilde{u}^r$ and applying~\eqref{eq:flat-basis} acts independently on the $\tilde{u}$-factor and $\tilde{v}$-factor via the $1$-dimensional Laguerre operator $\tilde{u}^r \mapsto r!\, L_r^{\alpha_k}(\tilde{u})$. By the same alternating binomial identity $\sum_{s=0}^{a-j} (-2)^s \binom{a-j}{s} = (-1)^{a-j}$ proved in Lemma~\ref{lem:rational-fourier}(a), this operator maps $L_a^{\alpha_k}(2\tilde{u})$ to $(-1)^a L_a^{\alpha_k}(2\tilde{u})$ and $L_b^{\alpha_k}(2\tilde{v})$ to $(-1)^b L_b^{\alpha_k}(2\tilde{v})$, whence $\Flat(\widehat{\Psi}_{k,a,b}) = (-1)^{a+b}\widehat{\Psi}_{k,a,b}$. Finally, counting index triples $(k, a, b)$ with $0 \le a \le b$ and $2k + a + b \le 2d$ matches $\dim \mathcal{V}_d$, so linear independence from~(a) implies that $\{\widehat{\Psi}_{k,a,b}\}$ spans $\mathcal{V}_d$.
+\end{proof}
+
+\begin{lemma}[Condition-$1$ Gauss--Laguerre--Jacobi projection with quarter-weight splitting]\label{lem:quadrature}
+Let $N_z = 2d + 1$, let $\{(z_i, \omega_i)\}_{i=1}^{N_z}$ be the $N_z$-point Gauss--Laguerre quadrature rule for weight $z^{n/2-1} e^{-z}$ on $(0, \infty)$, and let $\{(w_m, \theta_m)\}_{m=1}^{d+1}$ be the positive-node half of the $(2d + 2)$-point Gauss--Jacobi quadrature rule for weight $(1 - w^2)^{(n-3)/2}$ on $(-1, 1)$ with doubled weights $\tilde{\theta}_m = 2\theta_m$. On the $\mathfrak{S}_2$-folded grid $q = (i, j, m)$ ($1 \le i \le j \le N_z$, $1 \le m \le d+1$) with quadrature weights $W_q = (2 - \delta_{i,j})\omega_i \omega_j \tilde{\theta}_m$, every polynomial $F \in \mathcal{V}_{2d}$ of weighted degree at most $4d$ is integrated exactly, and the weighted basis matrix $\Psi^{(1/2)}_{q, \beta} = W_q^{1/2} \widehat{\Psi}_{\beta}(\tilde{u}_q, \tilde{v}_q, \tilde{\tau}_q)$ satisfies $(\Psi^{(1/2)})^\top \Psi^{(1/2)} = I_{\dim \mathcal{V}_d}$. Moreover, defining the quarter-weighted basis matrix $\Psi^{(1/4)}_{q, \beta} = W_q^{1/4} \widehat{\Psi}_{\beta}(\tilde{u}_q, \tilde{v}_q, \tilde{\tau}_q)$, every sum-of-squares term $g(\tilde{u}, \tilde{v}, \tilde{\tau})\, \psi_J(\tilde{u}, \tilde{v}, \tilde{\tau})^\top Y \psi_J(\tilde{u}, \tilde{v}, \tilde{\tau})$ of weighted degree at most $2d$ (supported on index subset $J$) projects onto the $\widehat{\Psi}$-basis via the column submatrix $\Psi^{(1/4)}_J$ as
+\[
+c_{\beta} = \sum_{q} \Psi^{(1/2)}_{q, \beta}\, g(\tilde{u}_q, \tilde{v}_q, \tilde{\tau}_q)\, \bigl(\Psi^{(1/4)}_J Y (\Psi^{(1/4)}_J)^\top\bigr)_{q, q},
+\]
+in which every entry of both $\Psi^{(1/2)}$ and $\Psi^{(1/4)}$ carries exponential damping $e^{-(z_i+z_j)/2}$ or $e^{-(z_i+z_j)/4}$ and requires zero matrix inversion.
+\end{lemma}
+
+\begin{proof}
+For any $F \in \mathcal{V}_{2d}$, writing $F(z_1/2, z_2/2, z_1 z_2 w^2 / 4)$ produces a polynomial in $z_1$ of degree at most $4d \le 2 N_z - 1$, in $z_2$ of degree at most $4d \le 2 N_z - 1$, and an even polynomial in $w$ of degree at most $4d \le 2(2d+2) - 3$. Hence the product Gauss--Laguerre--Jacobi rule is exact on $\mathcal{V}_{2d}$, and $\mathfrak{S}_2$-symmetry folds $(i, j)$ with $(j, i)$ and $\pm w_m$. Orthonormality $(\Psi^{(1/2)})^\top \Psi^{(1/2)} = I$ follows immediately from Theorem~\ref{thm:simultaneous-eigenbasis}(a) because $\widehat{\Psi}_{\beta}\widehat{\Psi}_{\beta'} \in \mathcal{V}_{2d}$. Finally, $W_q^{1/2} \cdot (W_q^{1/4})^2 = W_q$ reproduces the exact $L^2(\mu)$ inner product against $\widehat{\Psi}_{\beta}$.
+\end{proof}
+
+\subsection{Exact top-degree-\texorpdfstring{$2d$}{2d} facial reduction}
+
+We now prove that the top weighted-degree-$2d$ homogeneous subspace of $\mathcal{V}_d$ vanishes identically for every feasible polynomial of the lattice three-point relaxation, explaining the empirical zero-diagonal phenomenon reported in \cite[Section~6.3]{CohnDeLaatSalmon2022}.
+
+\begin{theorem}[Exact top-degree facial reduction of the lattice three-point relaxation]\label{thm:facial-reduction}
+Let $d \ge 1$ and $\rho > 0$. Suppose $p \in \mathcal{V}_d$ satisfies the primal and dual inequalities of the lattice three-point relaxation:
+\begin{enumerate}
+\item[(i)] $p(\tilde{u}, \tilde{v}, \tilde{\tau}) \le 0$ whenever $(\tilde{u} - \rho)(\tilde{v} - \rho) \ge 0$, $\tilde{u} + \tilde{v} - 2\rho \ge 0$, $0 \le \tilde{\tau} \le \tilde{u}\tilde{v}$, and $(\tilde{u} + \tilde{v} - \rho)^2 - 4\tilde{\tau} \ge 0$;
+\item[(ii)] $\Flat(p)(\tilde{u}, \tilde{v}, \tilde{\tau}) \ge 0$ whenever $\tilde{u}, \tilde{v} \ge 0$ and $0 \le \tilde{\tau} \le \tilde{u}\tilde{v}$.
+\end{enumerate}
+Decompose $p = \sum_{m=0}^{2d} p_m$ into weighted-homogeneous components $p_m(\lambda \tilde{u}, \lambda \tilde{v}, \lambda^2 \tilde{\tau}) = \lambda^m p_m(\tilde{u}, \tilde{v}, \tilde{\tau})$. Then $p_{2d} \equiv 0$ identically as a polynomial in $\R[\tilde{u}, \tilde{v}, \tilde{\tau}]$. Consequently:
+\begin{enumerate}
+\item[(a)] $p$ lies in the strictly smaller subspace $\mathcal{V}_d^{\mathrm{red}}$ of weighted degree at most $2d - 1$, spanned by $\{\widehat{\Psi}_{k, a, b} : 0 \le k \le d - 1,\; 0 \le a \le b,\; 2k + a + b \le 2d - 1\}$, reducing the basis dimension by $\binom{d+2}{2}$ modes;
+\item[(b)] in the sum-of-squares parametrization \cite[Section~5.2]{CohnDeLaatSalmon2022}, every weighted-degree-$2d$ homogeneous Gram block (the top even-weighted-degree rows and columns of $s_1, \dots, s_5$ and $s_8, \dots, s_{11}$) vanishes identically on the feasible set.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expand $p$ in the eigenbasis of Theorem~\ref{thm:simultaneous-eigenbasis}:
+\[
+p = \sum_{2k + a + b \le 2d} c_{k, a, b}\, \widehat{\Psi}_{k, a, b}.
+\]
+For each index triple $(k, a, b)$, the leading weighted-homogeneous term of the product $\hat{\phi}_{k,a}(2\tilde{u})\hat{\phi}_{k,b}(2\tilde{v})(4\tilde{u}\tilde{v})^k \widehat{P}_{2k}^n(\sqrt{\tilde{\tau}/(\tilde{u}\tilde{v})})$ has weighted degree $a + b + 2k$, with nonzero leading coefficient. In particular, the top weighted-homogeneous component $p_{2d}$ of weighted degree $2d$ receives contributions exclusively from triples with $2k + a + b = 2d$. For every such triple, $a + b = 2d - 2k = 2(d - k)$ is even, so $(-1)^{a+b} = +1$. By Theorem~\ref{thm:simultaneous-eigenbasis}(b),
+\[
+\Flat(p) = \sum_{2k + a + b \le 2d} (-1)^{a+b} c_{k, a, b}\, \widehat{\Psi}_{k, a, b},
+\]
+whose top weighted-homogeneous component of weighted degree $2d$ is therefore identically equal to $p_{2d}$:
+\begin{equation}\label{eq:top-deg-equal}
+\bigl(\Flat(p)\bigr)_{2d}(\tilde{u}, \tilde{v}, \tilde{\tau}) = p_{2d}(\tilde{u}, \tilde{v}, \tilde{\tau}).
+\end{equation}
+
+Now consider the open nonempty cone
+\[
+\mathcal{C}_+ = \bigl\{(\tilde{u}, \tilde{v}, \tilde{\tau}) \in \R^3 : \tilde{u} > 0,\; \tilde{v} > 0,\; 0 < \tilde{\tau} < \tfrac{1}{4}(\tilde{u} + \tilde{v})^2,\; \tilde{\tau} < \tilde{u}\tilde{v}\bigr\}.
+\]
+Notice that for any $(\tilde{u}, \tilde{v}, \tilde{\tau}) \in \mathcal{C}_+$, we have $\tilde{\tau} < \tilde{u}\tilde{v} \le \frac{1}{4}(\tilde{u}+\tilde{v})^2$, so $\mathcal{C}_+ = \{(\tilde{u}, \tilde{v}, \tilde{\tau}) : \tilde{u}, \tilde{v} > 0,\; 0 < \tilde{\tau} < \tilde{u}\tilde{v}\}$ is a nonempty open subset of $\R^3$. For any fixed $(\tilde{u}, \tilde{v}, \tilde{\tau}) \in \mathcal{C}_+$ and all sufficiently large $\lambda > 0$, we have $\lambda\tilde{u} > \rho$, $\lambda\tilde{v} > \rho$, $0 < \lambda^2\tilde{\tau} < (\lambda\tilde{u})(\lambda\tilde{v})$, and
+\[
+(\lambda\tilde{u} + \lambda\tilde{v} - \rho)^2 - 4\lambda^2\tilde{\tau} = \lambda^2\bigl((\tilde{u} + \tilde{v})^2 - 4\tilde{\tau}\bigr) - 2\lambda\rho(\tilde{u}+\tilde{v}) + \rho^2 > 0
+\]
+since $(\tilde{u} + \tilde{v})^2 - 4\tilde{\tau} \ge 4(\tilde{u}\tilde{v} - \tilde{\tau}) > 0$. Thus $(\lambda\tilde{u}, \lambda\tilde{v}, \lambda^2\tilde{\tau})$ satisfies all four inequalities of~(i) for all $\lambda \ge \lambda_0$, as well as the cone inequalities of~(ii) for all $\lambda > 0$. Dividing $p(\lambda\tilde{u}, \lambda\tilde{v}, \lambda^2\tilde{\tau}) \le 0$ and $\Flat(p)(\lambda\tilde{u}, \lambda\tilde{v}, \lambda^2\tilde{\tau}) \ge 0$ by $\lambda^{2d} > 0$ and letting $\lambda \to \infty$ gives
+\[
+p_{2d}(\tilde{u}, \tilde{v}, \tilde{\tau}) \le 0 \quad \text{and} \quad \bigl(\Flat(p)\bigr)_{2d}(\tilde{u}, \tilde{v}, \tilde{\tau}) \ge 0.
+\]
+Combining these two inequalities with~\eqref{eq:top-deg-equal} forces $p_{2d}(\tilde{u}, \tilde{v}, \tilde{\tau}) = 0$ for every $(\tilde{u}, \tilde{v}, \tilde{\tau}) \in \mathcal{C}_+$ (formally verified at the algebraic level as \texttt{latticeTopDegree\_pointwise\_zero}). Since $\mathcal{C}_+$ is a nonempty open set in $\R^3$ and $p_{2d}$ is a polynomial, $p_{2d} \equiv 0$ identically.
+
+Finally, in the sum-of-squares decomposition $p = -s_1 - (\tilde{u}-\rho)(\tilde{v}-\rho)s_2 - (\tilde{u}+\tilde{v}-2\rho)s_3 - \tilde{\tau}(\tilde{u}\tilde{v}-\tilde{\tau})s_4 - ((\tilde{u}+\tilde{v}-\rho)^2 - 4\tilde{\tau})s_5$, the multiplier leading forms $1$, $\tilde{u}\tilde{v}$, $\tilde{u}+\tilde{v}$, $\tilde{\tau}(\tilde{u}\tilde{v}-\tilde{\tau})$, and $(\tilde{u}+\tilde{v})^2 - 4\tilde{\tau}$ are strictly positive on $\mathcal{C}_+$, while each sum-of-squares top homogeneous form is nonnegative on $\mathcal{C}_+$. Vanishing of $p_{2d}$ on $\mathcal{C}_+$ therefore forces the weighted-degree-$2d$ contribution of every primal block $s_1, \dots, s_5$ (and identically of every dual block $s_8, \dots, s_{11}$ in $\Flat(p)_{2d} = 0$) to vanish identically, proving~(a) and~(b).
+\end{proof}
+
+\begin{proposition}[Finite-degree Gaussian scale dependence in the lattice relaxation]\label{prop:scale-opt}
+For fixed finite degree $d \ge 1$, let $\Delta_{\mathrm{lat}, n}^{(d)}(\rho)$ denote the optimal value of the degree-$d$ sum-of-squares relaxation of Corollary~\ref{cor:lattice-rational} at dimensionless parameter $\rho = \pi r^2 > 0$. Equivalently, rescaling $(x, y) \mapsto r(x, y)$ maps the degree-$d$ ansatz at parameter $\rho$ to $f(x, y) = q(|x|^2, |y|^2, \langle x, y \rangle^2) e^{-\rho(|x|^2 + |y|^2)}$ on the unit-radius forbidden set $S_{\mathrm{lat}, n}(1)$. Thus $\Delta_{\mathrm{lat}, n}^{(d)}(\rho)$ is a valid upper bound on $\Delta_{\mathrm{lat}, n}$ for every $\rho > 0$, while varying $\rho$ shifts the Gaussian width $\rho$ relative to the radial Laguerre measure peak $z \approx \frac{n}{2} - 1$. In particular, for a self-dual unit-covolume lattice $\Lambda_0 \subset \R^n$ with minimal norm $\ell_{\min}(\Lambda_0)$, primal-dual symmetry $f \leftrightarrow \widehat{f}$ under $e^{-\pi(|x|^2+|y|^2)}$ corresponds to the self-dual dimensionless scale $\rho_{\mathrm{sd}} = \pi \ell_{\min}(\Lambda_0)^2$ (for $D_4$, $\ell_{\min}(2^{-1/4} D_4)^2 = \sqrt{2}$, giving $\rho_{\mathrm{sd}} = \sqrt{2}\pi \approx 4.4429$ rather than $\rho = \pi$).
+\end{proposition}
+
+\begin{proof}
+For any feasible polynomial $\tilde{p}$ at parameter $\rho > 0$, Corollary~\ref{cor:lattice-rational} applies Theorem~\ref{thm:lattice-bound} at radius $r = \sqrt{\rho/\pi} > 0$, so $\Delta_{\mathrm{lat}, n} \le \Delta_{\mathrm{lat}, n}^{(d)}(\rho)$. Substituting $x = r \bar{x}$ and $y = r \bar{y}$ maps $S_{\mathrm{lat}, n}(r)$ to $S_{\mathrm{lat}, n}(1)$ and $e^{-\pi(|x|^2+|y|^2)}$ to $e^{-\pi r^2(|\bar{x}|^2+|\bar{y}|^2)} = e^{-\rho(|\bar{x}|^2+|\bar{y}|^2)}$. If $\Lambda_0$ is isometric to $\Lambda_0^*$, then a primal-dual symmetric auxiliary function $f = \frac{1}{c}\widehat{f}$ vanishing on $(\Lambda_0 \times \Lambda_0) \setminus \{(0,0)\}$ has minimum nonzero lattice norm $r = \ell_{\min}(\Lambda_0)$, so $\rho_{\mathrm{sd}} = \pi \ell_{\min}(\Lambda_0)^2$.
+\end{proof}
+
+\section{Compact Two-Scale Rational SOS Certificates and Graded Crescent Recurrence}\label{sec:certifier}
+
+We now construct the algebraic sum-of-squares relaxation of Theorem~\ref{thm:pi-cancel} over $\Q$ and explain how floating-point GPU interior-point solutions are converted into exact zero-float rational certificates.
+
+\subsection{Compact Markov--Luk\'acs coupling and rational two-scale Taylor envelopes}
+
+In Theorem~\ref{thm:pi-cancel}(iv), allowing $\gamma \in \Q_{>0}$ to differ from $1$ decouples the Gaussian decay rate $\gamma\pi$ of the three-point kernel $f_3$ from the radial two-point Gaussian decay $\pi$ of $f_2$. To replace the transcendental exponentials $e^{\alpha \tilde{u}}$ ($\alpha_1 = 1 - \gamma \in \Q$, $\alpha_2 = 1 - 2\gamma \in \Q$) on the compact interval $[\rho, \mathcal{R}]$ by exact rational polynomials, we expand around whichever endpoint makes the argument nonpositive when $\alpha \ge 0$ or nonnegative when $\alpha < 0$, so that the truncated series is strictly alternating.
+
+\begin{proposition}[Exact rational alternating Taylor envelopes and compact coupling]\label{prop:taylor-coupling}
+Let $0 < \rho < \mathcal{R}$ be rational, let $\alpha \in \Q$, and let $d_{\mathrm{tay}} \ge 1$ be an integer (so $M = 2 d_{\mathrm{tay}} \ge 2$ is even).
+\begin{enumerate}
+\item[(a)] Set $E_K(x) = \sum_{k=0}^{K} \frac{(-x)^k}{k!}$. If $\alpha \le 0$, expand around $\tilde{u} = \rho$ with $h = -\alpha(\tilde{u} - \rho) \ge 0$ on $[\rho, \mathcal{R}]$: choosing even $2 m_r \ge |\alpha|\rho + 14$ so $0 < E_{2 m_r + 1}(|\alpha|\rho) \le e^{\alpha\rho} \le E_{2 m_r}(|\alpha|\rho)$, the polynomials $T_{\mathrm{lo}}^{\alpha}(\tilde{u}) = E_{2 m_r + 1}(|\alpha|\rho)\, E_{2 d_{\mathrm{tay}} + 1}(h)$ and $T_{\mathrm{hi}}^{\alpha}(\tilde{u}) = E_{2 m_r}(|\alpha|\rho)\, E_{2 d_{\mathrm{tay}}}(h)$ in $\Q[\tilde{u}]$ satisfy
+\[
+T_{\mathrm{lo}}^{\alpha}(\tilde{u}) \le e^{\alpha \tilde{u}} \le T_{\mathrm{hi}}^{\alpha}(\tilde{u}) \quad \text{for all } \tilde{u} \in [\rho, \mathcal{R}].
+\]
+If $\alpha > 0$, set $h_+ = \alpha(\tilde{u} - \rho) \in [0, \alpha(\mathcal{R} - \rho)]$, bound $e^{\alpha\rho}$ between $e_{\mathrm{lo}} = 1 / E_{2 m_x}(\alpha\rho)$ and $e_{\mathrm{hi}} = 1 / E_{2 m_x + 1}(\alpha\rho)$, and bound $e^{\alpha(\mathcal{R}-\rho)} \le b_w = 1 / E_{2 m_w + 1}(\alpha(\mathcal{R}-\rho))$; then $T_{\mathrm{lo}}^{\alpha}(\tilde{u}) = e_{\mathrm{lo}} \sum_{k=0}^{2 d_{\mathrm{tay}}} \frac{h_+^k}{k!}$ and $T_{\mathrm{hi}}^{\alpha}(\tilde{u}) = e_{\mathrm{hi}} \bigl(\sum_{k=0}^{2 d_{\mathrm{tay}} - 1} \frac{h_+^k}{k!} + b_w \frac{h_+^{2 d_{\mathrm{tay}}}}{(2 d_{\mathrm{tay}})!}\bigr)$ satisfy $T_{\mathrm{lo}}^{\alpha}(\tilde{u}) \le e^{\alpha\tilde{u}} \le T_{\mathrm{hi}}^{\alpha}(\tilde{u})$ on $[\rho, \mathcal{R}]$. In particular, for $\gamma = 1$ ($\alpha_1 = 0$, $\alpha_2 = -1$), $e^0 = 1$ is exact and $T_{\mathrm{diag}} = T_{\mathrm{hi}}^{-1} \in \Q[\tilde{u}]$ satisfies $e^{-\tilde{u}} \le T_{\mathrm{diag}}(\tilde{u})$ on $[\rho, \mathcal{R}]$.
+\item[(b)] Map $[\rho, \mathcal{R}]$ affinely to $z \in [-1, 1]$ by $\tilde{u} = \frac{\rho + \mathcal{R}}{2} + \frac{\mathcal{R} - \rho}{2} z$. If $\tilde{p}_2(\tilde{u}) = -s_1(\tilde{u}) - (\tilde{u} - \mathcal{R})s_2(\tilde{u})$ with $s_1, s_2$ univariate sums of squares, $\tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) \ge 0$ on $[\rho, \mathcal{R}]$ (which holds automatically whenever $K_3 \succeq 0$), $2\tilde{p}_3(\tilde{u}, 0, 0) = h_+(\tilde{u}) - h_-(\tilde{u})$ with $h_{\pm}(\tilde{u}) \ge 0$ on $[\rho, \mathcal{R}]$ (or simply $2\tilde{p}_3(\tilde{u}, 0, 0)$ directly when $\gamma = 1$), and
+\begin{equation}\label{eq:compact-ml}
+\tilde{p}_2(\tilde{u}) + h_+(\tilde{u}) T_{\mathrm{hi}}^{1-\gamma}(\tilde{u}) - h_-(\tilde{u}) T_{\mathrm{lo}}^{1-\gamma}(\tilde{u}) + \tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) T_{\mathrm{hi}}^{1-2\gamma}(\tilde{u}) + s_5(z) + (1 - z^2) s_6(z) = 0
+\end{equation}
+as an exact polynomial identity in $\Q[z]$ for Chebyshev sums of squares $s_5, s_6 \in \Q[z]$, then hypotheses~(iii) and~(iv) of Theorem~\ref{thm:pi-cancel} hold identically.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For part~(a) with $\alpha \le 0$, Taylor's theorem with integral remainder for $f(s) = e^{-s}$ ($h \ge 0$, $f^{(N+1)}(s) = (-1)^{N+1} e^{-s}$) gives $e^{-h} - E_N(h) = \frac{(-1)^{N+1}}{N!} \int_0^h (h - s)^N e^{-s}\, ds$, which has sign $(-1)^{N+1}$; hence $E_{2K+1}(h) \le e^{-h} \le E_{2K}(h)$ for every integer $K \ge 1$ and every $h \ge 0$ (and since $E_{2m_r+1}(|\alpha|\rho) > 0$, multiplying $E_{2 d_{\mathrm{tay}} + 1}(h) \le e^{-h}$ by $E_{2m_r+1}(|\alpha|\rho) \le e^{\alpha\rho}$ yields $T_{\mathrm{lo}}^{\alpha}(\tilde{u}) \le e^{\alpha\tilde{u}}$ regardless of the sign of $E_{2 d_{\mathrm{tay}} + 1}(h)$). For $\alpha > 0$, nonnegativity $h_+ \ge 0$ gives $\sum_{k=0}^{2 d_{\mathrm{tay}}} \frac{h_+^k}{k!} \le e^{h_+}$, while Taylor's theorem of order $2 d_{\mathrm{tay}} - 1$ with Lagrange remainder gives $e^{h_+} = \sum_{k=0}^{2 d_{\mathrm{tay}} - 1} \frac{h_+^k}{k!} + \frac{e^{\xi}}{(2 d_{\mathrm{tay}})!} h_+^{2 d_{\mathrm{tay}}} \le \sum_{k=0}^{2 d_{\mathrm{tay}} - 1} \frac{h_+^k}{k!} + b_w \frac{h_+^{2 d_{\mathrm{tay}}}}{(2 d_{\mathrm{tay}})!}$ since $0 \le \xi \le h_+ \le \alpha(\mathcal{R} - \rho)$ implies $e^{\xi} \le e^{\alpha(\mathcal{R}-\rho)} \le b_w$.
+
+For part~(b), $s_1(\tilde{u}), s_2(\tilde{u}) \ge 0$ implies $\tilde{p}_2(\tilde{u}) \le 0$ for all $\tilde{u} \ge \mathcal{R}$. Since $K_3 \succeq 0$, restricting the positive definite kernel $K_3(x, y)$ to a single point $x = y$ gives $K_3(x, x) = \tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) e^{-2\gamma\tilde{u}} \ge 0$, whence $\tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) \ge 0$ for all $\tilde{u} \ge 0$. On $[\rho, \mathcal{R}]$ we have $z \in [-1, 1]$, so $1 - z^2 \ge 0$, $s_5(z) + (1 - z^2)s_6(z) \ge 0$, $h_+(\tilde{u}) e^{(1-\gamma)\tilde{u}} \le h_+(\tilde{u}) T_{\mathrm{hi}}^{1-\gamma}(\tilde{u})$, $-h_-(\tilde{u}) e^{(1-\gamma)\tilde{u}} \le -h_-(\tilde{u}) T_{\mathrm{lo}}^{1-\gamma}(\tilde{u})$, and $\tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) e^{(1-2\gamma)\tilde{u}} \le \tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u}) T_{\mathrm{hi}}^{1-2\gamma}(\tilde{u})$. Substituting~\eqref{eq:compact-ml} therefore yields $\tilde{p}_2(\tilde{u}) + 2\tilde{p}_3(\tilde{u}, 0, 0)e^{(1-\gamma)\tilde{u}} + \tilde{p}_3(\tilde{u}, \tilde{u}, \tilde{u})e^{(1-2\gamma)\tilde{u}} \le -s_5(z) - (1 - z^2)s_6(z) \le 0$.
+\end{proof}
+
+\begin{remark}
+Compared with the half-line sum-of-squares parametrization $-s_5(u) - u s_6(u)$ on $u = |x|^2 - r^2 \ge 0$ used in \cite[Section~5.1]{CohnDeLaatSalmon2022}, the compact Markov--Luk\'acs representation $s_5(z) + (1 - z^2) s_6(z)$ on $z \in [-1, 1]$ characterizes every polynomial nonpositive on the compact interval $[\rho, \mathcal{R}]$ without imposing artificial negativity for $\tilde{u} > \mathcal{R}$ (where~\eqref{eq:thm11-tail} already governs $f_2$ alone), while keeping the Chebyshev basis $\{T_m(z)\}$ uniformly bounded by $1$ across all dimensions $n$.
+\end{remark}
+
+\subsection{Chebyshev Mercer kernel parametrization and Schm\"udgen preordering}
+
+Following Sch\"onberg's theorem and \cite[Lemma~5.1]{CohnDeLaatSalmon2022}, we parametrize the positive definite kernel polynomial $\tilde{p}_3(\tilde{u}, \tilde{v}, \tilde{t})$ of degree $d_3$ using positive semidefinite matrices $A_{\ell} \in \Q^{(d_3 - \lfloor \ell/2 \rfloor) \times (d_3 - \lfloor \ell/2 \rfloor)}$ ($\ell = 0, \dots, 2d_3 - 1$) in the Chebyshev radial basis $z(\tilde{u}) = \frac{2\tilde{u} - (\rho + \mathcal{R})}{\mathcal{R} - \rho}$:
+\begin{equation}\label{eq:mercer-p3}
+\tilde{p}_3(\tilde{u}, \tilde{v}, \tilde{t}) = \sum_{\ell = 0}^{2d_3 - 1} c_{\ell}\, (\tilde{u}\tilde{v})^{\ell/2} P_{\ell}^n\!\left(\frac{\tilde{t}}{\sqrt{\tilde{u}\tilde{v}}}\right) \sum_{i, j = 0}^{d_3 - 1 - \lfloor \ell/2 \rfloor} (A_{\ell})_{i, j}\, d_{\ell, i} d_{\ell, j}\, T_i(z(\tilde{u}))\, T_j(z(\tilde{v})),
+\end{equation}
+where $c_{\ell}, d_{\ell, i} \in \Q_{>0}$ are dyadic equilibration scalars ($d_{0, i} \approx 1 / \max(1, |T_i(z(0))|)$ so that evaluation at the origin $\tilde{u} = \tilde{v} = 0$, where $z(0) = -\frac{\mathcal{R}+\rho}{\mathcal{R}-\rho} < -1$, remains $O(1)$). Since $P_{\ell}^n(w)$ has parity $(-1)^{\ell}$, $(\tilde{u}\tilde{v})^{\ell/2} P_{\ell}^n(\tilde{t}/\sqrt{\tilde{u}\tilde{v}})$ is a polynomial in $(\tilde{u}\tilde{v}, \tilde{t})$ with rational coefficients, and positive semidefiniteness $A_{\ell} \succeq 0$ for all $\ell$ implies $K_3 \succeq 0$ on $\R^n \times \R^n$ by the addition theorem for spherical harmonics and closure of positive definite kernels under pointwise products with $e^{-\gamma\pi(|x|^2+|y|^2)}$.
+
+To certify hypothesis~(v) of Theorem~\ref{thm:pi-cancel} on the compact semialgebraic shell defined by the six $\mathfrak{S}_2$-invariant generators
+\[
+\begin{aligned}
+P_1 &= (\tilde{u}-\rho)(\tilde{v}-\rho), & P_2 &= \tilde{u}+\tilde{v}-2\rho, & P_3 &= \tilde{u}\tilde{v}-\tilde{t}^2, \\
+P_4 &= \tilde{u}+\tilde{v}-2\tilde{t}-\rho, & P_5 &= (\mathcal{R}-\tilde{u})(\mathcal{R}-\tilde{v}), & P_6 &= 2\mathcal{R}-\tilde{u}-\tilde{v},
+\end{aligned}
+\]
+we employ Schm\"udgen preordering products $P^{\alpha} = \prod_{r=1}^{6} P_r^{\alpha_r}$ up to total degree $4$ or $5$ ($28$ multiplier products for degree $4$ and up to $48$ or $64$ square-free products for degree-$5$ and full preordering audits, decomposed via $\R[\tilde{u}, \tilde{v}, \tilde{t}] = \R[s_1, s_2, s_3] \oplus (\tilde{u} - \tilde{v})\R[s_1, s_2, s_3]$ into symmetric and antisymmetric sum-of-squares blocks $S_{m, \mathrm{sym}}, S_{m, \mathrm{anti}} \succeq 0$ as in \cite[Section~5.3]{CohnDeLaatSalmon2022}), expressed in normalized invariant coordinates
+\begin{equation}\label{eq:s123}
+s_1 = \frac{(\tilde{u} + \tilde{v}) - (\rho + \mathcal{R})}{\mathcal{R} - \rho}, \qquad s_2 = \frac{2\tilde{u}\tilde{v} - (\rho^2 + \mathcal{R}^2)}{\mathcal{R}^2 - \rho^2}, \qquad s_3 = \frac{\tilde{t}}{\mathcal{R}}.
+\end{equation}
+
+\begin{proposition}[Square-free Schm\"udgen preordering completeness]\label{prop:sqfree-completeness}
+Let $D \ge 1$ and let $\alpha = (\alpha_1, \dots, \alpha_6) \in \Z_{\ge 0}^6$ be any exponent tuple (allowing arbitrary repetitions of the generators $P_1, \dots, P_6$) such that $\deg(P^{\alpha}) \le D$. Write $\alpha_r = 2\beta_r + \varepsilon_r$ with $\beta_r \in \Z_{\ge 0}$ and $\varepsilon_r \in \{0, 1\}$. Then for every $\mathfrak{S}_2$-invariant or $\mathfrak{S}_2$-antisymmetric polynomial $q \in \R[\tilde{u}, \tilde{v}, \tilde{t}]$ satisfying $\deg(P^{\alpha}) + 2\deg(q) \le D$, we have
+\[
+P^{\alpha}\, q(\tilde{u}, \tilde{v}, \tilde{t})^2 = P^{\varepsilon}\, \bigl(P^{\beta} q(\tilde{u}, \tilde{v}, \tilde{t})\bigr)^2, \qquad \deg(P^{\varepsilon}) + 2\deg(P^{\beta} q) = \deg(P^{\alpha}) + 2\deg(q) \le D.
+\]
+Consequently, the $64$-term square-free Schm\"udgen cone $\bigl\{\sum_{\varepsilon \in \{0,1\}^6} P^{\varepsilon} \sigma_{\varepsilon} : \deg(P^{\varepsilon} \sigma_{\varepsilon}) \le D\bigr\}$ contains every sum-of-squares representation generated by arbitrary repeated-factor monomial sequences over $\{P_1, \dots, P_6\}$ up to total degree $D$.
+\end{proposition}
+
+\begin{proof}
+Since each $P_r(\tilde{u}, \tilde{v}, \tilde{t})$ is $\mathfrak{S}_2$-invariant, multiplication by $P^{\beta}$ preserves both $\R[\tilde{u}, \tilde{v}, \tilde{t}]^{\mathfrak{S}_2}$ and $(\tilde{u} - \tilde{v})\R[\tilde{u}, \tilde{v}, \tilde{t}]^{\mathfrak{S}_2}$, and $\deg(P^{\varepsilon}) + 2\sum_{r=1}^6 \beta_r \deg(P_r) + 2\deg(q) = \sum_{r=1}^6 (\varepsilon_r + 2\beta_r)\deg(P_r) + 2\deg(q) = \deg(P^{\alpha}) + 2\deg(q) \le D$.
+\end{proof}
+
+\subsection{Graded crescent recurrence basis and zero-float rational rounding}
+
+In coordinates $(s_1, s_2, s_3)$, the AM--GM inequality $(\tilde{u} + \tilde{v})^2 \ge 4\tilde{u}\tilde{v}$ confines the feasible shell to a narrow crescent in the $(s_1, s_2)$-plane along which $s_1^2$ and $s_2$ are nearly collinear. As noted in Section~\ref{sec:intro}, raw monomials $s_1^c s_2^b s_3^a$ ($c + 2b + a \le d_3$) exhibit condition numbers $\sim 10^{15}$ at $d_3 = 10$, whereas full Arnoldi orthogonalization across all $n_{\mathrm{bas}} = \dim \R[\tilde{u}, \tilde{v}, \tilde{t}]_{\le d_3}^{\mathfrak{S}_2}$ columns ($n_{\mathrm{bas}} = 161$ at $d_3 = 10$, $203$ at $d_3 = 11$, and $252$ at $d_3 = 12$) produces an upper-triangular transition matrix $U \in \Q^{n_{\mathrm{bas}} \times n_{\mathrm{bas}}}$ whose strictly upper-triangular factor $N = \operatorname{diag}(U)^{-1} U - I$ has nilpotency index $n_{\mathrm{bas}}$, compounding dyadic denominators across $161$ consecutive divisions ($\sim 3{,}500$-bit certificate entries).
+
+\begin{theorem}[Graded crescent recurrence basis and exact rational absorption]\label{thm:crescent-basis}
+Order the $\mathfrak{S}_2$-invariant exponent tuples $(c, b, a)$ with weighted degree $d = c + 2b + a \le d_3$ lexicographically by $(d, b, a)$, and define the crescent level function
+\begin{equation}\label{eq:crescent-level}
+\ell(c, b, a) = d + b = c + 3b + a \in \bigl\{0, 1, \dots, d_3 + \lfloor d_3 / 2 \rfloor\bigr\}.
+\end{equation}
+Construct rational polynomials $w_0^{\Q}, \dots, w_{n_{\mathrm{bas}}-1}^{\Q} \in \Q[s_1, s_2, s_3]$ inductively by setting $w_0^{\Q} = 1$ and, for each $k \ge 1$ with exponent $(c, b, a)$, choosing a parent $(c - \delta_c, b - \delta_b, a - \delta_a)$ with $(\delta_c, \delta_b, \delta_a) \in \{(1,0,0), (0,0,1), (0,1,0)\}$ and defining
+\begin{equation}\label{eq:graded-recurrence}
+w_k^{\Q} = 2^{e_k} \bigl(s_r w_{p(k)}^{\Q}\bigr) + \sum_{\substack{j < k \\ \ell(j) < \ell(k)}} h_{j, k}\, w_j^{\Q}, \qquad e_k \in \Z, \quad h_{j, k} \in 2^{-B}\Z,
+\end{equation}
+where $h_{j, k}$ is the $B$-bit dyadic rounding of the least-squares projection on the Fekete node set $\mathcal{X}_{\mathrm{Fek}}$. Then:
+\begin{enumerate}
+\item[(a)] Every replacement of $s_1^2$ by $s_2$ at fixed weighted degree $d$ strictly advances in $(d, b, a)$-order (so $(c + 2, b - 1, a)$ strictly precedes $(c, b, a)$) and increases $\ell(c, b, a)$ by $+1$ ($\ell(0, 1, 0) = 3 > 2 = \ell(2, 0, 0)$), so~\eqref{eq:graded-recurrence} orthogonalizes $s_2^b$ against $s_1^{2b}$ along the crescent while preserving strict upper-triangularity $U_{j, k} = 0$ for all $j > k$ in the monomial basis and pure power-of-two diagonals $U_{k, k} = \pm 2^{m_k}$ ($m_k \in \Z$).
+\item[(b)] Writing $U = D(I + N)$ with $D = \operatorname{diag}(U)$, every nonzero entry $N_{i, k} \ne 0$ satisfies $\ell(i) < \ell(k)$, so $N^L = 0$ with nilpotency index at most $L = d_3 + \lfloor d_3/2 \rfloor + 1$ ($L = 16$ at $d_3 = 10$, $17$ at $d_3 = 11$, and $19$ at $d_3 = 12$). Consequently, the dyadic denominator bit-length of $U$ is bounded by $(L - 1)B + \sum_{r=0}^{L-1} \max_{\ell(k)=r} \max(0, -e_k)$ ($132$--$161$ bits for $B = 9$, $d_3 \in \{10, 11, 12\}$), and the dyadic denominator bit-length of $U^{-1} = (I + N)^{-1} D^{-1}$ is bounded by $O(L B) + \max_k m_k$ ($149$--$187$ bits across all twelve certified dimensions).
+\item[(c)] Given any strictly interior primal witness $Y \succ 0$ with sufficiently small affine residual, $256$-bit fixed-point Wilkinson iterative refinement on $\mathcal{X}_{\mathrm{Fek}}$ followed by exact integer congruence $\Delta Y_{S_0} = U^{-1} \Delta G_{\mathrm{mon}} U^{-\top}$ and exact diagonal absorption in $(X_{s_3}, X_{s_4})$ and $(X_{s_5}, X_{s_6})$ produces rational matrices $M_b \in \Q^{s_b \times s_b}$ satisfying all polynomial identities of Theorem~\ref{thm:pi-cancel} and Proposition~\ref{prop:taylor-coupling} with zero residual ($0/1 \in \Q$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), let $p = p(k)$ have exponent $(c - \delta_c, b - \delta_b, a - \delta_a)$ and suppose $U_{j, p} \ne 0$ for some $j \le p$. By induction on $k$, either $j = p$ (yielding $(c_j + \delta_c, b_j + \delta_b, a_j + \delta_a) = (c, b, a)$, index $k$, with power-of-two coefficient $2^{e_k} U_{p, p}$) or $\ell(j) < \ell(p)$. In the latter case, linearity of $\ell(c', b', a') = c' + 3b' + a'$ implies that the shifted tuple $i = (c_j + \delta_c, b_j + \delta_b, a_j + \delta_a)$ satisfies $\ell(i) = \ell(j) + \ell(\delta) < \ell(p) + \ell(\delta) = \ell(k)$, while $j < p$ in $(d, b, a)$-order implies $d_j \le d_p$: if $d_j < d_p$, then $d_i = d_j + d(\delta) < d_p + d(\delta) = d_k$, so $i < k$; if $d_j = d_p$, then $\ell(j) < \ell(p)$ forces $b_j < b_p$, hence $b_i = b_j + \delta_b < b_p + \delta_b = b_k$ at equal weighted degree $d_i = d_k$, so again $i < k$. Since the projection sum in~\eqref{eq:graded-recurrence} restricts explicitly to $j < k$ with $\ell(j) < \ell(k)$ (and $(2b, 0, 0)$ satisfies both $(2b, 0, 0) < (0, b, 0)$ at equal weighted degree $2b$ and $\ell(2b, 0, 0) = 2b < 3b = \ell(0, b, 0)$), $U$ is upper triangular with diagonal $U_{k, k} = 2^{e_k} U_{p, p} = \pm 2^{m_k}$, and every off-diagonal nonzero $U_{i, k} \ne 0$ ($i < k$) satisfies $\ell(i) < \ell(k)$.
+
+For~(b), since $N_{i, k} = U_{i, i}^{-1} U_{i, k} \ne 0$ implies $\ell(i) < \ell(k)$ strictly among the $L$ levels $\{0, \dots, L - 1\}$, any product of $L$ factors of $N$ vanishes identically, giving $N^L = 0$ and $(I + N)^{-1} = \sum_{s=0}^{L-1} (-N)^s$. Inducting across the $L$ levels bounds the dyadic exponent of $U$ by $(L - 1)B + \sum_{r=0}^{L-1} \max_{\ell(k)=r} \max(0, -e_k)$, and multiplying $(I + N)^{-1}$ on the right by $D^{-1} = \operatorname{diag}(\pm 2^{-m_k})$ adds at most $\max_k m_k$ dyadic bits.
+
+For~(c), since $\{s_1^{c_1+c_2} s_2^{b_1+b_2} s_3^{a_1+a_2} : d(c_i,b_i,a_i) \le d_3\}$ covers every $\mathfrak{S}_2$-invariant monomial of weighted degree $\le 2d_3$ for even $d_3$ (and every monomial except $s_2^{d_3}$ for odd $d_3$, where $(\tilde{u} - \tilde{v})^2 / (\mathcal{R} - \rho)^2 = s_1^2 - 2\frac{\mathcal{R}+\rho}{\mathcal{R}-\rho}(s_2 - s_1) - 1$ supplies $-2\kappa s_2 (s_2^{(d_3-1)/2})^2$ on the diagonal of $S_{0, \mathrm{anti}}$), every residual coefficient in $\Q[s_1, s_2, s_3]_{\le 2d_3}$ lifts to a symmetric matrix $\Delta G_{\mathrm{mon}}$, and $\Delta Y_{S_0} = U^{-1} \Delta G_{\mathrm{mon}} U^{-\top}$ satisfies $w^{\Q\,\top} \Delta Y_{S_0} w^{\Q} = m^\top \Delta G_{\mathrm{mon}} m$ identically. Because $256$-bit fixed-point evaluation eliminates floating-point cancellation on $\mathcal{X}_{\mathrm{Fek}}$ and drives $\|\Delta G_{\mathrm{mon}}\|$ orders of magnitude below $\lambda_{\min}(Y_{S_0})$, $Y_{S_0} + \Delta Y_{S_0}$ remains strictly positive definite. Identical exact absorptions in the invertible upper-triangular Laguerre basis $(X_{s_3}, X_{s_4})$ and Chebyshev basis $(X_{s_5}, X_{s_6})$ yield exact $0/1$ polynomial residuals, after which rescaling all Gram matrices by $c_{\mathrm{norm}} = \Ftilde(\tilde{p}_2^{\Q})(0) > 0$ enforces $\Ftilde(\tilde{p}_2^{\Q})(0) = 1$ over $\Q$.
+\end{proof}
+
+\subsection{Zero-float Bareiss \texorpdfstring{$LDL^\top$}{LDLT} and \texttt{SDD-SOS} positivity verification}
+
+To verify $M_b \succ 0$ over $\Q$ for every symmetric block $M_b \in \Q^{s \times s}$ without floating-point arithmetic:
+\begin{itemize}
+\item For $s \le 16$ (including every radial Mercer block $A_0, \dots, A_{2d_3-1}$ at $d_3 \le 16$), we clear denominators to an integer matrix $\widetilde{M}_b \in \Z^{s \times s}$ and execute symmetric-pivoted fraction-free Bareiss $P \widetilde{M}_b P^\top = L D L^\top$ over $\Z$, checking that every pivot satisfies $D_k > 0$.
+\item For $s > 16$ (up to $s = 252$), where exact Bareiss pivot bit-lengths grow linearly with $s$, we apply a pure-integer fixed-point $LDL^\top$ factorization to $M_b - 2^{-\eta} I_s$ producing a unit lower-triangular dyadic matrix $L_0 \in \Q^{s \times s}$ and strictly positive dyadic diagonal $D_0 \in \Q_{>0}^s$, and verify in exact integer-cleared rational arithmetic that the remainder
+\begin{equation}\label{eq:sdd-sos}
+R = M_b - L_0 \operatorname{diag}(D_0) L_0^\top
+\end{equation}
+is symmetric and diagonally dominant: $R_{i, i} \ge \sum_{j \ne i} |R_{i, j}|$ for all $1 \le i \le s$. Since $x^\top R x = \sum_{i} \bigl(R_{i,i} - \sum_{j \ne i}|R_{i,j}|\bigr) x_i^2 + \sum_{i < j} |R_{i,j}|(x_i + \operatorname{sgn}(R_{i,j}) x_j)^2 \ge 0$ and $L_0$ is nonsingular with $D_0 > 0$,~\eqref{eq:sdd-sos} proves $M_b \succ 0$ from first principles over $\Q$.
+\end{itemize}
+
+\section{Pure-Kernel \texttt{Lean~4} Formalization and Standalone Verification}\label{sec:verification}
+
+The formal verification package \texttt{SpherePackingCert} is implemented in \texttt{Lean~4} (\texttt{v4.35.0}) using exclusively the built-in \texttt{Init} prelude (zero external library dependencies, zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms; all $46$ audited declarations depend on no axioms or only standard foundational axioms).
+
+The core module \texttt{SpherePackingCert/Basic.lean} proves ten general theorems over $\Z$:
+\begin{enumerate}
+\item \texttt{allRangeFuel\_iff}: soundness of a logarithmic-depth binary-splitting range quantifier enabling fast pure-kernel \texttt{rfl} reduction without deep linear recursion stacks.
+\item \texttt{intSOS\_quadForm\_nonneg}: if $\delta > 0$, $w_r \ge 0$, and $\delta S_{i, j} = \sum_r w_r \ell_{r, i} \ell_{r, j}$ for all $i, j < d$ (checked by \texttt{checkIntSOS}), then $\sum_{i, j < d} S_{i, j} v_i v_j \ge 0$ for every $v \colon \N \to \Z$.
+\item \texttt{sdd\_bilinear\_nonneg}: every symmetric integer matrix $R$ satisfying $\sum_{j < d} |R_{i, j}| \le 2 R_{i, i}$ for all $i < d$ has nonnegative quadratic form $\sum_{i, j < d} R_{i, j} v_i v_j \ge 0$.
+\item \texttt{intSDDSOS\_quadForm\_nonneg}: soundness of the executable integer-cleared \texttt{SDD-SOS} checker \texttt{checkIntSDDSOS} implementing~\eqref{eq:sdd-sos}.
+\item \texttt{altTwoPowBinom\_eq\_negOnePow}: inductive proof of $\sum_{r=0}^{m} (-2)^r \binom{m}{r} = (-1)^m$ over $\Z$, establishing the algebraic cancellation of Lemma~\ref{lem:rational-fourier} and Theorem~\ref{thm:simultaneous-eigenbasis}(b).
+\item \texttt{evenPiCancel\_crossMul}: universal cross-multiplied commutative-ring identity underlying the exact $\pi^m$-cancellation in Theorem~\ref{thm:pi-cancel}(a).
+\item \texttt{threePointPacking\_sound}: discrete periodic deduction of Theorem~\ref{thm:eucl-3pt}, proving that for any periodic arrangement of $N \ge 1$ sphere centers per fundamental cell of volume $V \ge 0$, Poisson summation $N^2 \widehat{f}_2(0) \le V \sum_{i, j < N} f_2(x_i - x_j)$ combined with kernel positive definiteness of $f_3$ on each center's $(r, R]$-shell and the pointwise inequalities~\eqref{eq:thm11-coup}--\eqref{eq:thm11-shell} implies $N \widehat{f}_2(0) \le V (f_2(0) + f_3(0, 0))$.
+\item \texttt{negOnePow\_even} and \texttt{latticeTopDegree\_pointwise\_zero}: formal proof that $(-1)^{2m} = +1$, forcing $p_{\mathrm{top}} = 0$ whenever $f_{\mathrm{top}} = (-1)^{2m} p_{\mathrm{top}}$, $p_{\mathrm{top}} \le 0$, and $f_{\mathrm{top}} \ge 0$ (Theorem~\ref{thm:facial-reduction}).
+\item \texttt{latticeThreePoint\_sound}: discrete bivariate Poisson-summation proof of Theorem~\ref{thm:lattice-bound}, showing $\widehat{f}(0, 0) \le V^2 f(0, 0)$ whenever $f$ is nonpositive at all non-origin lattice pairs.
+\end{enumerate}
+
+The auto-generated module \texttt{SpherePackingCert/\allowbreak WorldRecords.lean} (emitted directly from the verified \texttt{.json.xz} rational certificates by \texttt{emit\_\allowbreak lean4\_\allowbreak world\_\allowbreak records.py} with zero manual transcription) adds $36$ dimension-specific theorems ($3$ per dimension across $n \in \{4,\dots,7,9,\dots,16\}$): kernel-reduced \texttt{rfl} verification \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak check} and quadratic-form nonnegativity (positive semidefiniteness) \texttt{cert\_\allowbreak A0\_\allowbreak n\{n\}\_\allowbreak psd} of the integer-cleared radial Mercer kernel matrix $A_0^{\Q}$, together with \texttt{world\_\allowbreak record\_\allowbreak strict\_\allowbreak n\{n\}} verifying by exact integer cross-multiplication (using the rigorous rational lower bound $\pi > 3141592653589793 / 10^{15}$ in odd dimensions) that our exact rational upper bound is strictly smaller than the bounds of both Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} and Tutunov et al.\ \cite{Tutunov2025}.
+
+Concurrently, the standalone Python standard-library verifier \texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py} reads each compressed certificate \texttt{cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n\{n\}.json.xz} ($82$ to $116$ rational matrix blocks per dimension) and verifies in pure \texttt{Fraction}/\texttt{int} arithmetic (zero floats) that every block is strictly positive definite over $\Q$ and every polynomial identity residual vanishes identically ($0/1$).
+
+\section{Computational Results and Sharpness Analysis}\label{sec:results}
+
+\subsection{Certified general Euclidean sphere-packing bounds (\texorpdfstring{$4 \le n \le 16$}{4 <= n <= 16})}\label{subsec:eucl-results}
+
+To generate high-accuracy primal candidates on a single workstation GPU (NVIDIA RTX~3090, $24$~GB VRAM), we implemented a custom Nesterov--Todd primal-dual interior-point solver (\texttt{euclidean\_3pt\_engine.py}) incorporating Szeg\H{o}--Chebyshev uniform Laguerre normalization $\max(\phi_i(0), \max_{[\rho, \mathcal{R}]}|\phi_i|) = 1$, row equilibration of the Laguerre--Fourier operator, rank-$1$ QR Fekete evaluation of the Schm\"udgen blocks (assembling the dense Schur complement via batched GPU matrix multiplications), post-convergence GPU all-block Hadamard Schur-complement and Economy-QR affine projection polish (factoring $J^{\top} = Q R$ directly to avoid normal-equation condition-number squaring), and a $106$-bit IEEE-754 double-double Mehrotra predictor-corrector stage (\texttt{dd106\_mehrotra\_polisher.py}) warm-started from early central-path snapshots ($\mu \sim 5 \times 10^{-4}$) whenever $|T_{d_3-1}(z(0))|^2$ exceeds $53$-bit precision. Calibration at Cohn, de Laat, and Salmon's degree parameters ($d_2 = 24, d_3 = 9, d_{\mathrm{tay}} = 24, r = 1$) matched \cite[Table~1.1]{CohnDeLaatSalmon2022} to $6$--$8$ decimal digits across all twelve dimensions.
+
+We optimize $(\rho, \mathcal{R}) \in \Q_{>0}^2$ (with $\rho = \tau^2$, $\tau \in \Q_{>0}$ in odd dimensions) and advance to trivariate degree $d_3 \in \{10, 11, 12\}$ with $d_2 \in [28, 32]$, $d_{\mathrm{tay}} \in [21, 28]$, Chebyshev coupling degree $2 D_c = 2\max(d_2, d_3 + d_{\mathrm{tay}})$ (matching $d_2 = d_3 + d_{\mathrm{tay}} = 32$ at $n = 16$, where $\mathcal{R} - \rho = 4.3015 > 4$), and degree-$4$/$5$ Schm\"udgen multipliers. Although Theorem~\ref{thm:pi-cancel}, Proposition~\ref{prop:taylor-coupling}, and \texttt{verify\_sphere\_packing\_certs.py} support arbitrary rational two-scale ratios $\gamma \in \Q_{>0}$, $\gamma = 1$ (which avoids splitting $2\tilde{p}_3(\tilde{u}, 0, 0) = h_+(\tilde{u}) - h_-(\tilde{u})$) produced the tightest certified bounds across all twelve dimensions; the resulting exact $\Q$-certified upper bounds are summarized in Tables~\ref{tab:euclidean-main} and~\ref{tab:rational-params}.
+
+% <<BEGIN_AUTO_GENERATED_TABLES>>
+% Auto-generated by generate_paper_tables.py from verified JSON reports.
+% DO NOT EDIT MANUALLY.
+
+\begin{table}[htbp]
+\centering
+\caption{Certified general Euclidean sphere-packing density upper bounds $\Delta_n$ across all twelve open dimensions $n \in \{4,\dots,7,9,\dots,16\}$, compared against the Cohn--Elkies two-point linear programming bound $\Delta_2$ \cite{ACHLT2020}, Cohn--de Laat--Salmon \cite{CohnDeLaatSalmon2022} ($d_3 = 9$), and Tutunov et al.\ \cite{Tutunov2025}. Every entry in ``This work ($\mathbb{Q}$-SOS)'' is verified in exact zero-float rational arithmetic from its polynomial sum-of-squares certificate; decimals are rounded to the nearest $10^{-9}$, while strict inequalities over prior bounds are proved on the exact rational fractions in \texttt{WorldRecords.lean}.}
+\label{tab:euclidean-main}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{rcccccc}
+\toprule
+$n$ & Best packing & $\Delta_2$ \cite{ACHLT2020} & Cohn et al.\ \cite{CohnDeLaatSalmon2022} & Tutunov et al.\ \cite{Tutunov2025} & This work ($\mathbb{Q}$-SOS) & $\Delta$ vs.\ \cite{Tutunov2025} \\
+\midrule
+$4$ & $0.616850275$ ($D_4$) & $0.647704966$ & $0.636107333$ & $0.636102770$ & $\mathbf{0.636082943}$ & $-1.98 \times 10^{-5}$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.524980022$ & $0.512645131$ & $0.512645000^{\dagger}$ & $\mathbf{0.512645000}^{\ddagger}$ & $-2.84 \times 10^{-10}$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.417673416$ & $0.410303282$ & $0.410290500$ & $\mathbf{0.410287982}$ & $-2.52 \times 10^{-6}$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.327455611$ & $0.321147106$ & $0.321114750$ & $\mathbf{0.321101095}$ & $-1.37 \times 10^{-5}$ \\
+$9$ & $0.145774879$ ($\Lambda_9$) & $0.194555635$ & $0.191120420$ & $0.190990630$ & $\mathbf{0.190990051}$ & $-5.79 \times 10^{-7}$ \\
+$10$ & $0.099615456$ ($P_{10c}$) & $0.147953528$ & $0.143410090$ & $0.143402710$ & $\mathbf{0.143402685}$ & $-2.46 \times 10^{-8}$ \\
+$11$ & $0.066238050$ ($P_{11a}$) & $0.111690805$ & $0.106725290$ & $0.106722010$ & $\mathbf{0.106721986}$ & $-2.42 \times 10^{-8}$ \\
+$12$ & $0.049454184$ ($K_{12}$) & $0.083775831$ & $0.079711770$ & $0.079706600$ & $\mathbf{0.079706545}$ & $-5.47 \times 10^{-8}$ \\
+$13$ & $0.032014415$ ($P_{13a}$) & $0.062481711$ & $0.060164440$ & $0.060121030$ & $\mathbf{0.060120902}$ & $-1.28 \times 10^{-7}$ \\
+$14$ & $0.021624096$ ($\Lambda_{14}$) & $0.046364345$ & $0.045061220$ & $0.045010310$ & $\mathbf{0.045010193}$ & $-1.17 \times 10^{-7}$ \\
+$15$ & $0.016857535$ ($\Lambda_{15}$) & $0.034248382$ & $0.033756440$ & $0.033725850$ & $\mathbf{0.033725791}$ & $-5.93 \times 10^{-8}$ \\
+$16$ & $0.014708163$ ($\Lambda_{16}$) & $0.025194651$ & $0.024994410$ & $0.024921210$ & $\mathbf{0.024913132}$ & $-8.08 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\begin{minipage}{0.97\textwidth}\footnotesize
+${}^{\dagger}$In \cite[Table~1]{Tutunov2025}, the \LaTeX{} source prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$), duplicating the third decimal digit of Cohn et al.'s $0.51264513$ (consistent with their Table~1 caption stating that their method ``matches or improves'' prior bounds; see Proposition~\ref{prop:sqfree-completeness} and Remark~\ref{rem:n5-duality}). ${}^{\ddagger}$To $12$ decimal places, our degree-$12$ $\mathbb{Q}$-SOS bound in $\R^5$ equals $0.512644999716 < 0.512645000 < 0.512645131$.
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact rational parameters and transcendental-free rational certificate representations for the bounds in Table~\ref{tab:euclidean-main}. For even $n = 2m$, $\Delta_n \le Q_n \in \mathbb{Q}$; for odd $n = 2m+1$ with $\rho = \tau^2$ ($\tau \in \mathbb{Q}_{>0}$), $\Delta_n \le Q_n / \sqrt{\pi}$ with $Q_n \in \mathbb{Q}$ (decimal approximations rounded to the nearest $10^{-12}$; full numerators and denominators are stored in \texttt{certificates/cert\_euclidean\_3pt\_n*.json.xz} and \texttt{WorldRecords.lean}).}
+\label{tab:rational-params}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{rcccccl}
+\toprule
+$n$ & $(d_2, d_3, d_{\mathrm{tay}})$ & $\rho = \pi r^2 \in \mathbb{Q}$ & $\mathcal{R} = \pi R^2 \in \mathbb{Q}$ & $\gamma$ & Form & Exact rational $Q_n$ (or decimal) \\
+\midrule
+$4$ & $(28, 10, 28)$ & $3927/1250$ & $92941/10000$ & $1$ & $Q_n$ & $\approx 0.636082943133$ (399/399-bit $\mathbb{Q}$) \\
+$5$ & $(30, 12, 28)$ & $12666481/4000000$ & $72679/10000$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.908639603894$ (799/799-bit $\mathbb{Q}$) \\
+$6$ & $(28, 10, 28)$ & $45239/10000$ & $51461/5000$ & $1$ & $Q_n$ & $\approx 0.410287982473$ (432/433-bit $\mathbb{Q}$) \\
+$7$ & $(28, 11, 28)$ & $34210801/6250000$ & $28953/2500$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.569136871647$ (796/797-bit $\mathbb{Q}$) \\
+$9$ & $(30, 10, 26)$ & $633478561/100000000$ & $126923/10000$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.338521051095$ (876/877-bit $\mathbb{Q}$) \\
+$10$ & $(30, 11, 26)$ & $3217/625$ & $91863/10000$ & $1$ & $Q_n$ & $\approx 0.143402685351$ (470/473-bit $\mathbb{Q}$) \\
+$11$ & $(30, 10, 24)$ & $167417721/25000000$ & $25447/2500$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.189159794701$ (842/844-bit $\mathbb{Q}$) \\
+$12$ & $(30, 10, 26)$ & $72583/10000$ & $53181/5000$ & $1$ & $Q_n$ & $\approx 0.079706545258$ (477/481-bit $\mathbb{Q}$) \\
+$13$ & $(30, 10, 26)$ & $754765729/100000000$ & $107521/10000$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.106561524380$ (926/929-bit $\mathbb{Q}$) \\
+$14$ & $(30, 11, 24)$ & $74023/10000$ & $107521/10000$ & $1$ & $Q_n$ & $\approx 0.045010193112$ (505/509-bit $\mathbb{Q}$) \\
+$15$ & $(30, 10, 26)$ & $754765729/100000000$ & $52031/5000$ & $1$ & $Q_n / \sqrt{\pi}$ & $\approx 0.059777407586$ (951/955-bit $\mathbb{Q}$) \\
+$16$ & $(32, 11, 21)$ & $63347/10000$ & $53181/5000$ & $1$ & $Q_n$ & $\approx 0.024913131575$ (540/545-bit $\mathbb{Q}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Converged floating-point GPU primal-dual bounds ($\mathrm{rp}_{\mathrm{rel}} \le 0.03$, $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$) for the strengthened lattice three-point relaxation $\Delta_{\mathrm{lat}, n}$ (Theorem~\ref{thm:lattice-bound}) at degrees $d \in \{14, 15, 16\}$ in the simultaneous orthonormal Fourier--Laguerre--Gegenbauer $\pm 1$ eigenbasis with exact top-degree-$2d$ facial reduction, compared with Cohn--de Laat--Salmon \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} ($d = 13$, $r = 1$). Each $(n, d)$ cell reports the best converged solve over $\rho \in \{\pi, \rho_n^*\}$; ``Best $\rho$'' records the scale achieving the row minimum (boldface whenever improving upon $d = 13$).}
+\label{tab:lattice-records}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{rcccccc}
+\toprule
+$n$ & Optimal lattice & Cohn et al.\ ($d=13$) & $d = 14$ & $d = 15$ & $d = 16$ & Best $\rho$ \\
+\midrule
+$3$ & $0.740480490$ ($A_3$) & $0.740655261$ & $0.740763338$ & $\mathbf{0.740585613}$ & $0.741410015$ & $\pi$ \\
+$4$ & $0.616850275$ ($D_4$) & $0.616858082$ & $0.617122865$ & $0.617245153$ & $0.617010354$ & $\pi$ \\
+$5$ & $0.465257613$ ($D_5$) & $0.484733530$ & $0.482135996$ & $\mathbf{0.480589540}$ & $0.481101135$ & $2199/500$ \\
+$6$ & $0.372947546$ ($E_6$) & $0.383486370$ & $\mathbf{0.376882259}$ & $0.377954608$ & $0.377492867$ & $1159/250$ \\
+$7$ & $0.295297873$ ($E_7$) & $0.309974296$ & $\mathbf{0.301430875}$ & $0.306539949$ & $0.303934529$ & $1017/200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Overcoming the $n > 9$ fixed-scale ($r = 1$) lattice degradation noted in \cite[Section~6.2]{CohnDeLaatSalmon2022} via Gaussian scale optimization $\rho \in \mathbb{Q}_{>0}$ (Proposition~\ref{prop:scale-opt}). At $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice relaxation degrades above the two-point linear programming bound $\Delta_2$ in $n = 10, 11$; optimizing $\rho > \pi$ restores monotone convergence below $\Delta_2$ throughout $n \in \{10, 11, 12\}$.}
+\label{tab:lattice-highdim}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{rccccc}
+\toprule
+$n$ & Two-point $\Delta_2$ \cite{ACHLT2020} & Fixed $r=1$ ($d=13$) & Scaled $d=13$ & Scaled $d=15$ & Optimal $\rho \in \mathbb{Q}$ \\
+\midrule
+$10$ & $0.147954$ & $0.622912$ & $0.141508$ & $\mathbf{0.140938}$ & $31/5$ \\
+$11$ & $0.111691$ & $0.112593$ & $0.105919$ & $\mathbf{0.105379}$ & $5811/1000$ \\
+$12$ & $0.083776$ & $0.079096$ & $0.079335$ & $\mathbf{0.078862}$ & $3043/500$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% <<END_AUTO_GENERATED_TABLES>>
+
+Every entry in Table~\ref{tab:euclidean-main} improves upon both \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}. In dimension $n = 4$, for instance, we advance from $d_3 = 9$ to $d_3 = 10$ with compact Markov--Luk\'acs coupling and degree-$4$ Schm\"udgen multipliers, lowering the upper bound from $0.636107333$ \cite{CohnDeLaatSalmon2022} and $0.636102770$ \cite{Tutunov2025} to $\mathbf{0.636082943}$ (an improvement of $-1.98 \times 10^{-5}$ beyond \cite{Tutunov2025}, more than four times the gap between \cite{CohnDeLaatSalmon2022} and \cite{Tutunov2025}), certified as an exact rational fraction in $\Q$. In dimensions $n \ge 7$, choosing a dimensionless Gaussian scale $\rho > \pi$ aligns the Laguerre($n/2 - 1$) radial envelope with the growing packing radius and suppresses the diagonal factor $e^{-\tilde{u}}$ on $[\rho, \mathcal{R}]$ in~\eqref{eq:compact-ml}, permitting wider normalized truncation ratios $R/r$ throughout $7 \le n \le 16$.
+
+\begin{remark}[Dual lower-bound audit in dimension $n = 5$]\label{rem:n5-duality}
+In \cite[Table~1]{Tutunov2025}, the caption states that the authors' tree-search construction ``matches or improves the best available bound'' in every dimension, while the $n = 5$ row prints \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} ($0.5122645$) beside Cohn, de Laat, and Salmon's $0.51264513$. By Proposition~\ref{prop:sqfree-completeness}, any repeated-generator sentence over $\{P_1, \dots, P_6\}$ at degree $d_3 \le 11$ lies inside the full $64$-multiplier square-free Schm\"udgen relaxation. Evaluating the dual SDP across $(r, R)$ with $0 < r < R$ up to $d_2 = 34, d_3 = 11, d_{\mathrm{tay}} = 34$ yields dual lower bounds exceeding $0.512630$ everywhere (matching the rapid convergence $0.5131670 \to 0.5127324 \to 0.5126621 \to 0.5126451$ of \cite[Table~6.1]{CohnDeLaatSalmon2022}), confirming that the printed third digit in \texttt{0.512\textbackslash textcolor\{blue\}\{\textbackslash textbf\{2645\}\}} duplicates the prefix of the matched $6$-digit value $0.512645$, whereas our exact $\Q$-certified bound at $d_3 = 12$ ($0.512644999716$) strictly improves upon both $0.512645000$ and $0.512645131$.
+\end{remark}
+
+\subsection{High-degree and scale-optimized lattice three-point bounds (\texorpdfstring{$d = 14, 15, 16$}{d = 14, 15, 16})}\label{subsec:lattice-numerics}
+
+Using the simultaneous orthonormal eigenbasis of Theorem~\ref{thm:simultaneous-eigenbasis}, the quarter/half quadrature splitting of Lemma~\ref{lem:quadrature} (with $N_z = 2d$ one-dimensional Gauss--Laguerre nodes computed to $60$-digit accuracy at grid setup, exact up to product weighted degree $4d - 2$ on the facially reduced space $\mathcal{V}_d^{\mathrm{red}}$ so that $\|(\Psi^{(1/2)})^\top \Psi^{(1/2)} - I\|_{\max} < 5 \times 10^{-14}$ for all $d \le 16$), and the top-degree-$2d$ facial reduction of Theorem~\ref{thm:facial-reduction}, we implemented a GPU interior-point solver (\texttt{lattice\_3pt\_engine.py}) for the strengthened lattice three-point relaxation (including the $|x \pm 2y|, |2x \pm y| \ge r$ inequalities of \cite[Lemma~5.3 and Table~6.3]{CohnDeLaatSalmon2022}).
+
+At $d = 13$ and $r = 1$ ($\rho = \pi$), our double-precision GPU solver reproduces \cite[Tables~1.1, 6.2, and~6.3]{CohnDeLaatSalmon2022} across $n \in \{3, 4, 5, 6, 7, 9\}$ to $4$--$6$ significant digits on a single GPU. We then evaluate degrees $d \in \{14, 15, 16\}$ and optimize the dimensionless Gaussian scale $\rho \in \Q_{>0}$ (Proposition~\ref{prop:scale-opt}), obtaining three numerical findings (summarized in Tables~\ref{tab:lattice-records} and~\ref{tab:lattice-highdim} as primal-dual converged IEEE-754 double-precision SDP bounds with $\mathrm{rp}_{\mathrm{rel}} \le 0.03$ and $\mathrm{rd}_{\mathrm{rel}} < 10^{-6}$):
+\begin{enumerate}
+\item \emph{Accelerated finite-degree convergence in $\R^4$ toward Conjecture~6.1 of \cite{CohnDeLaatSalmon2022}.} For $n = 4$, where $\Delta(D_4) = \pi^2 / 16 \approx 0.616850275$, shifting $\rho$ from $\pi$ toward the self-dual scale of $D_4$ ($\rho = 813/200$) reduces the excess above $\pi^2/16$ by $38\%$--$47\%$ across intermediate degrees ($0.629556$ versus $0.637389$ at $d = 6$, $0.618676$ versus $0.619984$ at $d = 8$, and $0.617052$ versus $0.617230$ at $d = 10$), while double-precision $r = 1$ solves at $d = 16$ bracket $\Delta(D_4)$ within $1.6 \times 10^{-4}$ ($[0.616781, 0.617010]$, saturating at the $53$-bit floating-point primal-dual floor near Cohn, de Laat, and Salmon's arbitrary-precision \texttt{SDPA-GMP} value $0.616858$ at $d = 13$).
+\item \emph{Numerical SDP improvements over $d = 13$ across $n \in \{3, 5, 6, 7\}$ (Table~\ref{tab:lattice-records}).} In IEEE-754 double precision, degrees $d \in \{14, 15, 16\}$ with scale optimization improve upon the $d = 13$ bounds of \cite[Tables~6.2 and~6.3]{CohnDeLaatSalmon2022} in dimensions $n = 3, 5, 6,$ and~$7$: in $\R^3$ ($d = 15$, $\rho = \pi$), the primal-dual bracket $[0.740486, 0.740586]$ lowers the upper bound from $0.740655261$ to $0.740585613$ (cutting the remaining gap to $\Delta(A_3) = \pi/(3\sqrt{2}) \approx 0.740480490$ by $40\%$); in $\R^5$, $\R^6$, and $\R^7$, scale optimization yields primal-dual brackets $[0.479687, 0.480590]$, $[0.376139, 0.376882]$, and $[0.301144, 0.301431]$, lowering the upper bounds from $0.484733530$, $0.383486370$, and $0.309974296$ to $0.480589540$, $0.376882259$, and $0.301430875$ (eliminating $62.7\%$ and $58.2\%$ of the remaining gaps to $E_6$ and $E_7$, respectively).
+\item \emph{Overcoming the $n > 9$ fixed-scale barrier (Table~\ref{tab:lattice-highdim}).} Cohn, de Laat, and Salmon noted \cite[Section~6.2]{CohnDeLaatSalmon2022} that at $r = 1$ ($\rho = \pi$) and $d = 13$, the lattice three-point bound already degrades above the two-point linear programming bound $\Delta_2$ for $n > 9$ ($0.622912 > 0.147954$ at $n = 10$ and $0.112593 > 0.111691$ at $n = 11$). Consistent with Proposition~\ref{prop:scale-opt}, choosing $\rho > \pi$ to match the radial $\text{Laguerre}(n/2 - 1)$ distribution restores convergence strictly below both $\Delta_2$ and the general Euclidean three-point bound throughout $n \in \{10, 11, 12\}$ ($0.140938$, $0.105379$, and $0.078862$ at $d = 15$).
+\end{enumerate}
+
+\section*{Data and Code Availability}
+
+The complete source code for the GPU Euclidean and lattice three-point SDP engines, the $106$-bit double-double Mehrotra polisher, the exact rational sum-of-squares certifier, the standalone zero-float Python standard-library verifier (\texttt{verify\_\allowbreak sphere\_\allowbreak packing\_\allowbreak certs.py}), all twelve compressed rational certificates (\texttt{certificates/\allowbreak cert\_\allowbreak euclidean\_\allowbreak 3pt\_\allowbreak n*.json.xz}), and the pure-kernel \texttt{Lean~4} formalization (\texttt{lean4\_\allowbreak formal/\allowbreak SpherePackingCert}) are openly available at \url{https://github.com/ramuza0113-sketch/sphere-packing-3pt-lean4} and permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25161910}; preprint archive: \url{https://doi.org/10.5281/zenodo.25161939}).
+
+\section*{Declaration of Competing Interests and Funding}
+
+The author declares no competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Acknowledgment and Disclosure}
+
+In accordance with publication policies on the use of artificial intelligence, the author discloses that generative AI and large-language-model reasoning and coding systems (including Google DeepMind Antigravity) were used substantially throughout this research: in exploring algebraic formulations and proof decompositions, drafting and revising the manuscript text and \LaTeX{} source, implementing the GPU interior-point solvers and exact rational certificate pipeline, and authoring \texttt{Lean~4} tactic proofs. Precisely to eliminate any possibility of mathematical, rounding, or boundary-case errors arising from human or AI-assisted drafting and floating-point computation, every general Euclidean sphere-packing bound reported in Table~\ref{tab:euclidean-main} is backed by an exact rational sum-of-squares certificate verified from first principles with zero floating-point operations by a standalone Python standard-library script, and all $46$ audited declarations in \texttt{SpherePackingCert} were formally verified by the \texttt{Lean~4} kernel (compiling with zero \texttt{sorry} declarations, zero \texttt{native\_decide} calls, and zero custom axioms). The author independently reviewed and verified all mathematical statements, numerical comparisons, and formal specifications, and bears full responsibility for the contents of this work.
+
+\begin{thebibliography}{35}
+
+\bibitem{ACHLT2020}
+N.~Afkhami-Jeddi, H.~Cohn, T.~Hartman, D.~de~Laat, and A.~Tajdini,
+\emph{High-dimensional sphere packing and the modular bootstrap},
+J.\ High Energy Phys.\ (2020), no.~12, Paper No.~066, 44~pp.
+
+\bibitem{BachocVallentin2008}
+C.~Bachoc and F.~Vallentin,
+\emph{New upper bounds for kissing numbers from semidefinite programming},
+J.\ Amer.\ Math.\ Soc.\ \textbf{21} (2008), no.~3, 909--924.
+
+\bibitem{Cohn2002}
+H.~Cohn,
+\emph{New upper bounds on sphere packings~II},
+Geom.\ Topol.\ \textbf{6} (2002), 329--353.
+
+\bibitem{CohnDeLaatSalmon2022}
+H.~Cohn, D.~de~Laat, and A.~Salmon,
+\emph{Three-point bounds for sphere packing},
+preprint, June 2022, \texttt{arXiv:2206.15373}.
+
+\bibitem{CohnElkies2003}
+H.~Cohn and N.~Elkies,
+\emph{New upper bounds on sphere packings~I},
+Ann.\ of Math.\ (2) \textbf{157} (2003), no.~2, 689--714.
+
+\bibitem{CohnKumar2009}
+H.~Cohn and A.~Kumar,
+\emph{Optimality and uniqueness of the Leech lattice among lattices},
+Ann.\ of Math.\ (2) \textbf{170} (2009), no.~3, 1003--1050.
+
+\bibitem{CKMRV2017}
+H.~Cohn, A.~Kumar, S.~D.~Miller, D.~Radchenko, and M.~Viazovska,
+\emph{The sphere packing problem in dimension~$24$},
+Ann.\ of Math.\ (2) \textbf{185} (2017), no.~3, 1017--1033.
+
+\bibitem{CohnTriantafillou2021}
+H.~Cohn and N.~Triantafillou,
+\emph{Dual linear programming bounds for sphere packing via modular forms},
+Math.\ Comp.\ \textbf{91} (2022), no.~333, 491--508.
+
+\bibitem{CohnZhao2014}
+H.~Cohn and Y.~Zhao,
+\emph{Sphere packing bounds via spherical codes},
+Duke Math.\ J.\ \textbf{163} (2014), no.~10, 1965--2002.
+
+\bibitem{ConwaySloane1999}
+J.~H.~Conway and N.~J.~A.~Sloane,
+\emph{Sphere Packings, Lattices and Groups},
+3rd~ed., Grundlehren der mathematischen Wissenschaften, vol.~290,
+Springer-Verlag, New York, 1999.
+
+\bibitem{DeLaat2020}
+D.~de~Laat,
+\emph{Moment methods in energy minimization: New bounds for Riesz minimal energy problems},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{373} (2020), no.~2, 1407--1453.
+
+\bibitem{DeLaatOliveiraVallentin2014}
+D.~de~Laat, F.~M.~de~Oliveira~Filho, and F.~Vallentin,
+\emph{Upper bounds for packings of spheres of several radii},
+Forum Math.\ Sigma \textbf{2} (2014), Paper No.~e23, 42~pp.
+
+\bibitem{DeLaatVallentin2015}
+D.~de~Laat and F.~Vallentin,
+\emph{A semidefinite programming hierarchy for packing problems in discrete geometry},
+Math.\ Program.\ \textbf{151} (2015), no.~2, Ser.~B, 529--553.
+
+\bibitem{Delsarte1972}
+P.~Delsarte,
+\emph{Bounds for unrestricted codes, by linear programming},
+Philips Res.\ Rep.\ \textbf{27} (1972), 272--289.
+
+\bibitem{DDFV2014}
+M.~Dostert, C.~Guzm\'an, F.~M.~de~Oliveira~Filho, and F.~Vallentin,
+\emph{New upper bounds for the density of translative packings of three-dimensional convex bodies with tetrahedral symmetry},
+Discrete Comput.\ Geom.\ \textbf{58} (2017), no.~2, 449--481.
+
+\bibitem{GMS2012}
+D.~Gijswijt, H.~D.~Mittelmann, and A.~Schrijver,
+\emph{Semidefinite code bounds based on quadruple distances},
+IEEE Trans.\ Inform.\ Theory \textbf{58} (2012), no.~5, 2697--2705.
+
+\bibitem{Hales2005}
+T.~C.~Hales,
+\emph{A proof of the Kepler conjecture},
+Ann.\ of Math.\ (2) \textbf{162} (2005), no.~3, 1065--1185.
+
+\bibitem{Johansson2017}
+F.~Johansson,
+\emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic},
+IEEE Trans.\ Comput.\ \textbf{66} (2017), no.~8, 1281--1292.
+
+\bibitem{Li2025}
+R.~Li,
+\emph{Dual linear programming bounds for sphere packing via discrete reductions},
+Adv.\ Math.\ \textbf{460} (2025), Paper No.~110043, 21~pp.
+
+\bibitem{Musin2008}
+O.~R.~Musin,
+\emph{The kissing number in four dimensions},
+Ann.\ of Math.\ (2) \textbf{168} (2008), no.~1, 1--32.
+
+\bibitem{Pfender2007}
+F.~Pfender,
+\emph{Improved Delsarte bounds for spherical codes in small dimensions},
+J.\ Combin.\ Theory Ser.~A \textbf{114} (2007), no.~6, 1133--1147.
+
+\bibitem{SardariZargar2024}
+N.~T.~Sardari and M.~Zargar,
+\emph{New upper bounds for spherical codes and packings},
+Math.\ Ann.\ \textbf{389} (2024), no.~4, 3653--3703.
+
+\bibitem{Schrijver2005}
+A.~Schrijver,
+\emph{New code upper bounds from the Terwilliger algebra and semidefinite programming},
+IEEE Trans.\ Inform.\ Theory \textbf{51} (2005), no.~8, 2859--2866.
+
+\bibitem{Tutunov2025}
+R.~Tutunov, A.~Maraval, A.~Grosnit, X.~Li, J.~Wang, and H.~Bou-Ammar,
+\emph{Model-based and sample-efficient AI-assisted math discovery in sphere packing},
+preprint, December 2025, \texttt{arXiv:2512.04829}.
+
+\bibitem{Viazovska2017}
+M.~S.~Viazovska,
+\emph{The sphere packing problem in dimension~$8$},
+Ann.\ of Math.\ (2) \textbf{185} (2017), no.~3, 991--1015.
+
+\bibitem{Yamashita2012}
+M.~Yamashita, K.~Fujisawa, M.~Fukuda, K.~Kobayashi, K.~Nakata, and M.~Nakata,
+\emph{Latest developments in the SDPA family for solving large-scale SDPs},
+in \emph{Handbook on Semidefinite, Conic and Polynomial Optimization},
+Internat.\ Ser.\ Oper.\ Res.\ Management Sci., vol.~166, Springer, New York, 2012, pp.~687--713.
+
+\end{thebibliography}
+
+\end{document}

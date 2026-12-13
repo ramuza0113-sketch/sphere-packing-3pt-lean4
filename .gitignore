@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+literature/
+lean4_formal/.lake/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+paper/Cover_Letter.tex
+paper/Cover_Letter.pdf

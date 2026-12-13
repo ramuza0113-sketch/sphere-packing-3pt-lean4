@@ -1,0 +1,10 @@
+name = "sphere_packing_cert"
+version = "1.0.0"
+defaultTargets = ["SpherePackingCert"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[lean_lib]]
+name = "SpherePackingCert"
