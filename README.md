@@ -1,10 +1,10 @@
-# Dimensionless Rational Euclidean & Lattice Three-Point Sphere Packing Certificates (`SpherePackingCert` `v1.0.1`)
+# Dimensionless Rational Euclidean & Lattice Three-Point Sphere Packing Certificates (`SpherePackingCert` `v1.0.2`)
 
 Author: **Katsutoshi Hashimoto** (Independent Researcher, Kyoto, Japan; ORCID: [`0009-0009-8292-5085`](https://orcid.org/0009-0009-8292-5085))
 
 This repository accompanies the manuscript:
 
-> **Dimensionless Rational Reductions, Facial Reduction, and Certified Three-Point Upper Bounds for Euclidean and Lattice Sphere Packing** (`v1.0.1`, December 2026).
+> **Dimensionless Rational Reductions, Facial Reduction, and Certified Three-Point Upper Bounds for Euclidean and Lattice Sphere Packing** (`v1.0.2`, December 2026).
 > - Preprint Concept DOI: [`10.5281/zenodo.25161938`](https://doi.org/10.5281/zenodo.25161938)
 > - Software & Certificates Concept DOI: [`10.5281/zenodo.25161909`](https://doi.org/10.5281/zenodo.25161909)
 > - Repository: [`https://github.com/ramuza0113-sketch/sphere-packing-3pt-lean4`](https://github.com/ramuza0113-sketch/sphere-packing-3pt-lean4)
@@ -19,8 +19,8 @@ It contains:
    - `voronoi_exterior_4_to_7_exact.py`: verifies all 4 coupled Voronoi exterior bounds in $\mathbb{R}^4 \dots \mathbb{R}^7$ in exact `fractions.Fraction`.
    - `verify_bv3pt_sdd_pure_Q.py`: verifies all 4 self-contained Bachoc–Vallentin 3-point spherical-code shell certificates over $\mathbb{Q}$ (`0/1` univariate & trivariate polynomial residuals).
    - `verify_cyclic_certs_pure_Q.py`: verifies all 39 multi-kernel, multi-shell cyclic certificates across $n \in \{9..23, 25..48\}$ via primitive integer Sturm sequences and $384$-bit directed integer interval arithmetic.
-4. **Pure-Kernel `Lean 4` Formalization** (`lean4_formal/SpherePackingCert`, Lean `v4.35.0`, **91 audited declarations**, zero external dependencies beyond `Init`, zero `sorry`, zero `native_decide`, zero custom axioms):
-   - `SpherePackingCert/Basic.lean`: 12 core general theorems (`threePointPacking_sound`, `cyclicThreePoint_sound`, `nestedCircumradius_diff_bound`, `latticeThreePoint_sound`, `latticeTopDegree_pointwise_zero`, `altTwoPowBinom_eq_negOnePow`, `evenPiCancel_crossMul`, `intSOS_quadForm_nonneg`, `sdd_bilinear_nonneg`, `intSDDSOS_quadForm_nonneg`, `allRangeFuel_iff`, `negOnePow_even`).
+4. **Pure-Kernel `Lean 4` Formalization** (`lean4_formal/SpherePackingCert`, Lean `v4.35.0`, **92 audited declarations**, zero external dependencies beyond `Init`, zero `sorry`, zero `native_decide`, zero custom axioms):
+   - `SpherePackingCert/Basic.lean`: 13 core general theorems (`threePointPacking_sound`, `cyclicKernel_doubleSum_bound`, `cyclicThreePoint_sound`, `nestedCircumradius_diff_bound`, `latticeThreePoint_sound`, `latticeTopDegree_pointwise_zero`, `altTwoPowBinom_eq_negOnePow`, `evenPiCancel_crossMul`, `intSOS_quadForm_nonneg`, `sdd_bilinear_nonneg`, `intSDDSOS_quadForm_nonneg`, `allRangeFuel_iff`, `negOnePow_even`).
    - `SpherePackingCert/WorldRecords.lean`: 79 auto-generated kernel-checked `rfl` Mercer $A_0^{\mathbb{Q}}$ positivity certificates and exact integer cross-multiplied strict world-record theorems across all 12 pure three-point dimensions and all 43 open rows of Cohn's December 2026 MIT table.
 5. **GPU Preconditioned SDP Engines & 106-Bit Double-Double Polisher**:
    - `euclidean_3pt_engine.py`, `dd106_mehrotra_polisher.py`, & `exact_rational_certifier.py`
@@ -36,7 +36,7 @@ python verify_bv3pt_sdd_pure_Q.py
 python verify_cyclic_certs_pure_Q.py
 ```
 
-### 2. Pure-Kernel `Lean 4` Build & Axiom Audit (91 Declarations)
+### 2. Pure-Kernel `Lean 4` Build & Axiom Audit (92 Declarations)
 ```bash
 cd lean4_formal
 lake build

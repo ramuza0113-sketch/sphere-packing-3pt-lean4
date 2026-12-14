@@ -13,10 +13,10 @@ For each dimension n in {9..23, 25..48}, verifies from first principles:
        - Even n = 2m: s_0 in Q_{>0}, yielding purely rational bound Delta_{2m} <= Q_{2m} in Q.
        - Odd  n = 2m+1: s_0 = 2 * tau_0^2 with tau_0 in Q_{>0}, yielding square-root-free bound
          Delta_{2m+1} <= Q_{2m+1} / sqrt(pi) with Q_{2m+1} in Q (compared against rational target B
-         via exact integer cross-multiplication Q_{2m+1}^2 < B^2 * pi_lower_256bit).
+         via exact integer cross-multiplication Q_{2m+1}^2 < B^2 * PI_LOWER_Q).
   2. Every spherical-code shell count bound (tau_l, M_l) on 1 <= |x|^2 / r_0^2 < tau_l < 2:
        - Either a 2-point Delsarte polynomial 1 + sum_{k=1}^d c_k G_k^n(t) <= 0 on [-1, 1 - 1/(2*tau_l)]
-         with c_k >= 0 and floor(1 + sum c_k) <= M_l (verified via exact integer VCA/Descartes root isolation),
+         with c_k >= 0 and floor(1 + sum c_k) <= M_l (verified via primitive integer Sturm sequences),
        - Or a self-contained zero-float Exact Rational SDD-SOS Bachoc-Vallentin 3-point spherical-code
          certificate (`shell_bv3pt_*.pkl.xz`), verified from raw rational polynomial identities == 0/1!
   3. Every cyclic three-point kernel m = 1..K (C_m > 0, Gegenbauer c^{(m)}, convex knots R^{(m)}, phi^{(m)}):
@@ -52,7 +52,7 @@ HERE = Path(__file__).resolve().parent
 
 
 # ==============================================================================
-# 1. Exact Integer Polynomial & Vincent-Collins-Akritas (Descartes) Root Isolation
+# 1. Exact Integer Polynomial & Primitive Integer Sturm Sequence Positivity
 # ==============================================================================
 
 def poly_Q_to_prim_Z(coeffs_q: list[Fraction]) -> list[int]:
@@ -304,7 +304,7 @@ def iv_sqrt(a: tuple[int, int]) -> tuple[int, int]:
 
 
 def _build_exp_neg_step_table() -> tuple[int, int]:
-    """Exact 256-bit enclosure of exp(-1/64) via alternating rational Taylor series."""
+    """Exact 384-bit enclosure of exp(-1/64) via alternating rational Taylor series."""
     u = Fraction(1, 64)
     # Odd degree 27 -> strict lower bound; Even degree 28 -> strict upper bound (since 0 < u < 1)
     term = Fraction(1)
@@ -339,7 +339,7 @@ def iv_pow_pos(base: tuple[int, int], exp_int: int) -> tuple[int, int]:
 
 
 def iv_exp_scalar_nonneg(u_scaled: int) -> tuple[int, int]:
-    """Rigorous enclosure of exp(-u) for single nonnegative integer u_scaled (representing u = u_scaled / 2^256)."""
+    """Rigorous enclosure of exp(-u) for single nonnegative integer u_scaled (representing u = u_scaled / 2^384)."""
     assert u_scaled >= 0
     if u_scaled > (500 << BITS):
         return (0, 1)
@@ -369,7 +369,7 @@ def iv_exp_scalar_nonneg(u_scaled: int) -> tuple[int, int]:
 
 
 def iv_exp(x: tuple[int, int]) -> tuple[int, int]:
-    """Rigorous monotone enclosure of exp(x) for arbitrary interval x = [x_lo, x_hi] / 2^256."""
+    """Rigorous monotone enclosure of exp(x) for arbitrary interval x = [x_lo, x_hi] / 2^384."""
     # Since exp is strictly increasing, exp([x_lo, x_hi]) = [exp_lo(x_lo), exp_hi(x_hi)]!
     def eval_point(val: int) -> tuple[int, int]:
         if val <= 0:

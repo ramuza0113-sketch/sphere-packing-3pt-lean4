@@ -3,7 +3,7 @@ Copyright (c) 2026 Katsutoshi Hashimoto. All rights reserved.
 Released under MIT license.
 
 Pure-Kernel Zero-Dependency Lean 4 Formalization for Dimensionless Rational Euclidean
-Three-Point Sphere Packing Bounds:
+and Lattice Sphere Packing Bounds (13 Core General Theorems):
   1. Structural Binary-Splitting Range Quantifier (`allRangeFuel`, `allRangeFuel_iff`)
   2. Exact Integer Pivoted `LDL^T` & Scaled Diagonally Dominant (`SDD-SOS`) Positivity
      (`intSOS_quadForm_nonneg`, `sdd_bilinear_nonneg`, `intSDDSOS_quadForm_nonneg`)
@@ -11,6 +11,11 @@ Three-Point Sphere Packing Bounds:
      Involution (`altTwoPowBinom_eq_negOnePow`)
   4. Dimensionless `pi`-Cancellation Identity in Even Dimensions (`evenPiCancel_crossMul`)
   5. Universal Periodic Three-Point Sphere-Packing Upper-Bound Theorem (`threePointPacking_sound`)
+  6. Exact Top-Degree-`2d` Facial Reduction & Lattice Three-Point Poisson-Summation Bound
+     (`negOnePow_even`, `latticeTopDegree_pointwise_zero`, `latticeThreePoint_sound`)
+  7. Coupled Acute Delaunay Subface Circumradius Increment (`nestedCircumradius_diff_bound`)
+  8. Cyclic Three-Point Center-Averaging Double-Sum Cancellation & Multi-Kernel Multi-Shell
+     Periodic Sphere-Packing Theorem (`cyclicKernel_doubleSum_bound`, `cyclicThreePoint_sound`)
 
 Zero external dependencies (pure Lean 4 `Init`), zero `sorry`, zero `native_decide`, zero custom axioms.
 -/
@@ -953,10 +958,100 @@ theorem nestedCircumradius_diff_bound
   dsimp only [A, B] at hFinal
   omega
 
-/-- **Theorem 10 (Multi-Kernel Multi-Shell Cyclic Three-Point Sphere-Packing Theorem)**:
+/-- **Theorem 10 (Cyclic Three-Point Kernel Center-Averaging Double-Sum Theorem)**:
+    For any configuration of `N` centers, if:
+    (1) positive semidefiniteness of the rooted Gram matrix around each center `i < N` yields
+        `sum_{j < N} capPair i j <= C + sum_{j < N} sum_{k < N} K3 i j k`,
+    (2) the off-diagonal triple kernel vanishes on degenerate triples (`i = j \/ i = k \/ j = k`), and
+    (3) the cyclic three-vertex triangle sum satisfies `K3 i j k + K3 j k i + K3 k i j <= 0`
+        for all pairwise distinct `i, j, k < N`,
+    then summing over all `N` centers cancels the off-diagonal triple sum and yields the
+    center-averaged double-sum bound `sum_{i < N} sum_{j < N} capPair i j <= (N : Int) * C`. -/
+theorem cyclicKernel_doubleSum_bound
+    (N : Nat) (C : Int)
+    (capPair : Nat → Nat → Int)
+    (K3 : Nat → Nat → Nat → Int)
+    (hGramRow : ∀ i, i < N →
+      sumRange N (fun j => capPair i j) ≤
+      C + sumRange N (fun j => sumRange N (fun k => K3 i j k)))
+    (hDiagZero : ∀ i j k, i < N → j < N → k < N →
+      (i = j ∨ i = k ∨ j = k) → K3 i j k = 0)
+    (hCycTri : ∀ i j k, i < N → j < N → k < N →
+      i ≠ j → i ≠ k → j ≠ k → K3 i j k + K3 j k i + K3 k i j ≤ 0) :
+    sumRange N (fun i => sumRange N (fun j => capPair i j)) ≤ (N : Int) * C := by
+  let S3 := sumRange N (fun i => sumRange N (fun j => sumRange N (fun k => K3 i j k)))
+  have hPerm1 :
+      sumRange N (fun i => sumRange N (fun j => sumRange N (fun k => K3 j k i))) = S3 := by
+    rw [sumRange_comm N N]
+    rw [sumRange_congr N (fun j _ => sumRange_comm N N (fun i k => K3 j k i))]
+  have hPerm2 :
+      sumRange N (fun i => sumRange N (fun j => sumRange N (fun k => K3 k i j))) = S3 := by
+    rw [sumRange_congr N (fun i _ => sumRange_comm N N (fun j k => K3 k i j))]
+    rw [sumRange_comm N N]
+  have hTriAll : ∀ i j k, i < N → j < N → k < N →
+      K3 i j k + K3 j k i + K3 k i j ≤ 0 := by
+    intro i j k hi hj hk
+    by_cases hij : i = j
+    · have z1 := hDiagZero i j k hi hj hk (Or.inl hij)
+      have z2 := hDiagZero j k i hj hk hi (Or.inr (Or.inl hij.symm))
+      have z3 := hDiagZero k i j hk hi hj (Or.inr (Or.inr hij))
+      omega
+    · by_cases hik : i = k
+      · have z1 := hDiagZero i j k hi hj hk (Or.inr (Or.inl hik))
+        have z2 := hDiagZero j k i hj hk hi (Or.inr (Or.inr hik.symm))
+        have z3 := hDiagZero k i j hk hi hj (Or.inl hik.symm)
+        omega
+      · by_cases hjk : j = k
+        · have z1 := hDiagZero i j k hi hj hk (Or.inr (Or.inr hjk))
+          have z2 := hDiagZero j k i hj hk hi (Or.inl hjk)
+          have z3 := hDiagZero k i j hk hi hj (Or.inr (Or.inl hjk.symm))
+          omega
+        · exact hCycTri i j k hi hj hk hij hik hjk
+  have hTriSumNonpos :
+      sumRange N (fun i => sumRange N (fun j => sumRange N (fun k =>
+        K3 i j k + K3 j k i + K3 k i j))) ≤ 0 := by
+    have hInner1 : ∀ i j, i < N → j < N →
+        sumRange N (fun k => K3 i j k + K3 j k i + K3 k i j) ≤ 0 := by
+      intro i j hi hj
+      rw [← sumRange_zero N]
+      exact sumRange_le_sumRange N (fun k hk => hTriAll i j k hi hj hk)
+    have hInner2 : ∀ i, i < N →
+        sumRange N (fun j => sumRange N (fun k => K3 i j k + K3 j k i + K3 k i j)) ≤ 0 := by
+      intro i hi
+      rw [← sumRange_zero N]
+      exact sumRange_le_sumRange N (fun j hj => hInner1 i j hi hj)
+    rw [← sumRange_zero N]
+    exact sumRange_le_sumRange N hInner2
+  have hTriSplit :
+      sumRange N (fun i => sumRange N (fun j => sumRange N (fun k =>
+        K3 i j k + K3 j k i + K3 k i j))) = S3 + S3 + S3 := by
+    have h1 : ∀ i j,
+        sumRange N (fun k => K3 i j k + K3 j k i + K3 k i j) =
+        sumRange N (fun k => K3 i j k) + sumRange N (fun k => K3 j k i) +
+        sumRange N (fun k => K3 k i j) := by
+      intro i j
+      rw [sumRange_add, sumRange_add]
+    have h2 : ∀ i,
+        sumRange N (fun j => sumRange N (fun k => K3 i j k + K3 j k i + K3 k i j)) =
+        sumRange N (fun j => sumRange N (fun k => K3 i j k)) +
+        sumRange N (fun j => sumRange N (fun k => K3 j k i)) +
+        sumRange N (fun j => sumRange N (fun k => K3 k i j)) := by
+      intro i
+      rw [sumRange_congr N (fun j _ => h1 i j), sumRange_add, sumRange_add]
+    rw [sumRange_congr N (fun i _ => h2 i), sumRange_add, sumRange_add, hPerm1, hPerm2]
+  have hS3Nonpos : S3 ≤ 0 := by
+    rw [hTriSplit] at hTriSumNonpos
+    omega
+  have hSumRows := sumRange_le_sumRange N hGramRow
+  rw [sumRange_add, sumRange_const] at hSumRows
+  dsimp only [S3] at hS3Nonpos
+  omega
+
+/-- **Theorem 11 (Multi-Kernel Multi-Shell Cyclic Three-Point Sphere-Packing Theorem)**:
     On any periodic sphere packing of `N > 0` centers per fundamental cell of volume `V >= 0`,
-    combining Poisson summation, `K` cyclic three-point kernels of aggregate cap `capSum`, and
-    `L` spherical-code shell cardinality bounds `M l` (`0 <= D_over_M l`) yields
+    combining Poisson summation, `K` cyclic three-point kernels satisfying the center-averaged
+    double-sum bound `sum_{i < N} sum_{j < N} capPair i j <= N * capSum`, and `L` spherical-code
+    shell cardinality bounds `M l` (`0 <= D_over_M l`) yields
     `N * f_hat0 <= V * (P0 + capSum + sum_{l=0}^{L-1} M l * D_over_M l)`. -/
 theorem cyclicThreePoint_sound
     (N L : Nat) (V f_hat0 P0 capSum : Int)
@@ -970,7 +1065,7 @@ theorem cyclicThreePoint_sound
     (hDiag : ∀ i, i < N → fPair i i = P0)
     (hCapSelf : ∀ i, i < N → capPair i i = 0)
     (hShellSelf : ∀ l i, l < L → i < N → inShellL l i i = false)
-    (hCapRow : ∀ i, i < N → sumRange N (fun j => capPair i j) ≤ capSum)
+    (hCapTot : sumRange N (fun i => sumRange N (fun j => capPair i j)) ≤ (N : Int) * capSum)
     (hShellCard : ∀ l i, l < L → i < N →
       sumRange N (fun j => if inShellL l i j then (1 : Int) else 0) ≤ M l)
     (hWeightNn : ∀ l, l < L → 0 ≤ D_over_M l)
@@ -1023,20 +1118,26 @@ theorem cyclicThreePoint_sound
       Int.mul_nonneg (by omega) hW
     rw [Int.sub_mul] at hSub
     omega
-  have hRowFinal : ∀ i, i < N →
+  have hRowPart : ∀ i, i < N →
       sumRange N (fun j => fPair i j) ≤
-      P0 + capSum + sumRange L (fun l => M l * D_over_M l) := by
+      (P0 + sumRange L (fun l => M l * D_over_M l)) + sumRange N (fun j => capPair i j) := by
     intro i hi
     have h1 := hRowDom i hi
     rw [sumRange_ite_eq N i P0 hi] at h1
-    have h2 := hCapRow i hi
     have h3 := hShellSwap i hi
     omega
   have hTot :
       sumRange N (fun i => sumRange N (fun j => fPair i j)) ≤
       (N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) := by
-    rw [← sumRange_const N (P0 + capSum + sumRange L (fun l => M l * D_over_M l))]
-    exact sumRange_le_sumRange N hRowFinal
+    have hSumRows := sumRange_le_sumRange N hRowPart
+    rw [sumRange_add, sumRange_const] at hSumRows
+    have hDist :
+        (N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l)) =
+        (N : Int) * (P0 + sumRange L (fun l => M l * D_over_M l)) + (N : Int) * capSum := by
+      have hComm : P0 + capSum + sumRange L (fun l => M l * D_over_M l) =
+          (P0 + sumRange L (fun l => M l * D_over_M l)) + capSum := by omega
+      rw [hComm, Int.mul_add]
+    omega
   have hVmul :
       V * sumRange N (fun i => sumRange N (fun j => fPair i j)) ≤
       V * ((N : Int) * (P0 + capSum + sumRange L (fun l => M l * D_over_M l))) := by
