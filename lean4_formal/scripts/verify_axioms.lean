@@ -1,6 +1,6 @@
 import SpherePackingCert
 
--- Core general theorems in SpherePackingCert.Basic (13 declarations)
+-- Core general theorems in SpherePackingCert.Basic (15 declarations)
 #print axioms SpherePackingCert.allRangeFuel_iff
 #print axioms SpherePackingCert.intSOS_quadForm_nonneg
 #print axioms SpherePackingCert.sdd_bilinear_nonneg
@@ -14,6 +14,8 @@ import SpherePackingCert
 #print axioms SpherePackingCert.nestedCircumradius_diff_bound
 #print axioms SpherePackingCert.cyclicKernel_doubleSum_bound
 #print axioms SpherePackingCert.cyclicThreePoint_sound
+#print axioms SpherePackingCert.tailSum_quadForm_eq
+#print axioms SpherePackingCert.transitionPair_quarter_gain_bound
 
 -- Theorem 1.1 Q-SOS certificate & strict-improvement theorems (36 declarations)
 #print axioms SpherePackingCert.cert_A0_n4_check
@@ -53,7 +55,7 @@ import SpherePackingCert
 #print axioms SpherePackingCert.cert_A0_n16_psd
 #print axioms SpherePackingCert.world_record_strict_n16
 
--- Dec 2026 MIT Live strict world-record improvement theorems across all 43 open dimensions (43 declarations)
+-- Dec 2026 MIT Live strict improvement theorems across 42 open dimensions + n = 4 Voronoi benchmark (43 declarations)
 #print axioms SpherePackingCert.mit_live_strict_n4
 #print axioms SpherePackingCert.mit_live_strict_n5
 #print axioms SpherePackingCert.mit_live_strict_n6

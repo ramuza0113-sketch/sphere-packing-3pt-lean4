@@ -5,7 +5,7 @@ Reads verified `.json.xz` rational certificates and verified JSON reports:
   - `voronoi_exterior_4_to_7_report.json` (4 Coupled Voronoi exterior Q-certificates, n in {4, 5, 6, 7})
   - `cyclic_9_to_48_world_records_report.json` (39 Multi-kernel multi-shell cyclic Q-certificates, n in {9..23, 25..48})
 (ZERO manual transcription per GEMINI.md Rule 5-6) and generates `lean4_formal/SpherePackingCert/WorldRecords.lean`
-and `lean4_formal/scripts/verify_axioms.lean` (91 audited declarations total, zero `sorry`, zero `native_decide`,
+and `lean4_formal/scripts/verify_axioms.lean` (94 audited declarations total, zero `sorry`, zero `native_decide`,
 zero custom axioms).
 """
 
@@ -28,9 +28,9 @@ PI_LO_40_Q = Fraction(3141592653589793238462643383279502884197, 10**39)
 
 MIT_LIVE_4_TO_7_STR = {
     4: "0.6278246996082058",
-    5: "0.5044372990010665",
-    6: "0.4003404600628735",
-    7: "0.3186344458845911",
+    5: "0.5044372989918246",
+    6: "0.4003403610249937",
+    7: "0.3186017819664813",
 }
 
 
@@ -162,19 +162,26 @@ def main() -> None:
     # Part B: 4 Coupled Voronoi Exterior World Records (n = 4, 5, 6, 7) beating Dec 2026 MIT Live Table
     lines.append("-- ==================== Coupled Voronoi Exterior Bounds (n = 4..7) vs Dec 2026 MIT Live ====================")
     mit_dims_all: list[int] = []
+    ten16 = 10 ** 16
     for vrec in vor_records:
         n = int(vrec["n"])
         mit_dims_all.append(n)
         q_ours = Fraction(vrec["ub_exact_str"])
+        c16_int = (q_ours.numerator * ten16) // q_ours.denominator + 1
+        q_dec16 = Fraction(c16_int, ten16)
         q_mit = Fraction(MIT_LIVE_4_TO_7_STR[n])
-        lhs = q_ours.numerator * q_mit.denominator
-        rhs = q_mit.numerator * q_ours.denominator
-        if not (lhs < rhs):
-            raise AssertionError(f"MIT live comparison failed at n={n}")
+        lhs1 = q_ours.numerator * q_dec16.denominator
+        rhs1 = q_dec16.numerator * q_ours.denominator
+        lhs2 = q_dec16.numerator * q_mit.denominator
+        rhs2 = q_mit.numerator * q_dec16.denominator
+        if not (lhs1 < rhs1 and lhs2 < rhs2):
+            raise AssertionError(f"MIT live 16-decimal comparison failed at n={n}")
         lines.append(
-            f"/-- Coupled Voronoi exterior bound `Delta_{n}` strictly improves upon Henry Cohn's Dec 2026 MIT table `{MIT_LIVE_4_TO_7_STR[n]}`. -/"
+            f"/-- Coupled Voronoi exterior bound `Delta_{n}` and its 16-decimal outward ceiling strictly improve upon `{MIT_LIVE_4_TO_7_STR[n]}`. -/"
         )
-        lines.append(f"theorem mit_live_strict_n{n} : ({lhs} : Int) < {rhs} := by decide")
+        lines.append(
+            f"theorem mit_live_strict_n{n} : ({lhs1} : Int) < {rhs1} ∧ ({lhs2} : Int) < {rhs2} := by decide"
+        )
         lines.append("")
 
     # Part C: 39 Multi-Kernel Multi-Shell Cyclic World Records (n = 9..23, 25..48) beating Dec 2026 MIT Live Table
@@ -219,7 +226,7 @@ def main() -> None:
     ax_lines: list[str] = [
         "import SpherePackingCert",
         "",
-        "-- Core general theorems in SpherePackingCert.Basic (12 declarations)",
+        "-- Core general theorems in SpherePackingCert.Basic (15 declarations)",
         "#print axioms SpherePackingCert.allRangeFuel_iff",
         "#print axioms SpherePackingCert.intSOS_quadForm_nonneg",
         "#print axioms SpherePackingCert.sdd_bilinear_nonneg",
@@ -231,7 +238,10 @@ def main() -> None:
         "#print axioms SpherePackingCert.latticeTopDegree_pointwise_zero",
         "#print axioms SpherePackingCert.latticeThreePoint_sound",
         "#print axioms SpherePackingCert.nestedCircumradius_diff_bound",
+        "#print axioms SpherePackingCert.cyclicKernel_doubleSum_bound",
         "#print axioms SpherePackingCert.cyclicThreePoint_sound",
+        "#print axioms SpherePackingCert.tailSum_quadForm_eq",
+        "#print axioms SpherePackingCert.transitionPair_quarter_gain_bound",
         "",
         "-- Theorem 1.1 Q-SOS certificate & strict-improvement theorems (36 declarations)",
     ]
@@ -242,7 +252,7 @@ def main() -> None:
         ax_lines.append(f"#print axioms SpherePackingCert.world_record_strict_n{n}")
 
     ax_lines.append("")
-    ax_lines.append("-- Dec 2026 MIT Live strict world-record improvement theorems across all 43 open dimensions (43 declarations)")
+    ax_lines.append("-- Dec 2026 MIT Live strict improvement theorems across 42 open dimensions + n = 4 Voronoi benchmark (43 declarations)")
     for n in sorted(mit_dims_all):
         ax_lines.append(f"#print axioms SpherePackingCert.mit_live_strict_n{n}")
     ax_lines.append("")
@@ -252,7 +262,7 @@ def main() -> None:
     ax_path = ax_dir / "verify_axioms.lean"
     ax_path.write_text("\n".join(ax_lines), encoding="utf-8")
 
-    total_decls = 12 + 3 * len(records) + len(mit_dims_all)
+    total_decls = 15 + 3 * len(records) + len(mit_dims_all)
     print(f"Emitted {wr_lean} and {ax_path} ({total_decls} audited declarations across {len(mit_dims_all)} MIT-beating dimensions).")
 
 

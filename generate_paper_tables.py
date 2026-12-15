@@ -46,9 +46,9 @@ KNOWN_LATTICE_NAMES: dict[int, str] = {
 
 MIT_LIVE_4_TO_7_STR: dict[int, str] = {
     4: "0.6278246996082058",
-    5: "0.5044372990010665",
-    6: "0.4003404600628735",
-    7: "0.3186344458845911",
+    5: "0.5044372989918246",
+    6: "0.4003403610249937",
+    7: "0.3186017819664813",
 }
 
 LI_4_TO_7_STR: dict[int, str] = {
@@ -319,7 +319,7 @@ def main() -> None:
         out_vor.extend([
             r"\begin{table}[htbp]",
             r"\centering",
-            r"\caption{Zero-float exact rational Voronoi exterior upper bounds $\Delta_n$ in dimensions $n \in \{4, 5, 6, 7\}$ (Section~\ref{subsec:voronoi-4-7}, derived from Li's pinned rational cropped-cell ceiling \cite{LiKevin2026} via Theorem~\ref{thm:coupled-circumradius}, Proposition~\ref{prop:taylor-dirichlet}, and Proposition~\ref{prop:orth-7d}), compared against Li \cite{LiKevin2026} and the full $16$-decimal December 2026 MIT live table \cite{CohnTable2026,Kravatskiy2026}. Every entry in ``This work (exact $\mathbb{Q}$)'' is rounded outward (upward) to $16$ decimal places and formally verified to improve strictly upon \cite{CohnTable2026} in \texttt{WorldRecords.lean}.}",
+            r"\caption{Zero-float exact rational Voronoi exterior upper bounds $\Delta_n$ in dimensions $n \in \{4, 5, 6, 7\}$ (Section~\ref{subsec:voronoi-4-7}, derived from Li's rational cropped-cell ceilings \cite{LiKevin2026}), compared against Li \cite{LiKevin2026} and Kravatskiy's December 14, 2026 bounds on Cohn's MIT table \cite{CohnTable2026,Kravatskiy2026} (for $n = 4$, the comparison column lists Kravatskiy's Voronoi-exterior benchmark $0.6278246996082058$; see also Li's separate recent preprint \cite{LiD4Preprint2026} announcing $\Delta_4 = \pi^2/16$). Every entry in ``This work (exact $\mathbb{Q}$)'' is rounded outward (upward) to $16$ decimal places and verified in \texttt{Lean~4}.}",
             r"\label{tab:voronoi-4-to-7}",
             r"\footnotesize",
             r"\setlength{\tabcolsep}{3.4pt}",

@@ -1,54 +1,61 @@
 """
-Zero-Float Pure-Rational (Q) Coupled-Circumradius & Exact-Dirichlet-Moment
-Voronoi Exterior Volume Certifier for Euclidean Sphere Packing in Dimensions 4, 5, 6, 7.
+Zero-Float Pure-Rational (Q) Coupled-Circumradius, Sharp 1/4 Turn-Budget,
+Ordered-Simplex Catalan Moment, and 2D-Dyadic Curry-Schoenberg Voronoi Exterior
+Volume Certifier for Euclidean Sphere Packing in Dimensions 4, 5, 6, 7.
 
-Strictly improves upon all four live MIT sphere-packing upper bounds (cohn.mit.edu/sphere-packing,
-Dec 2026: Kravatskiy [26] / Kevin Li [Felpix c575eb6]) using zero floating-point operations
-in verification:
+Strictly improves upon Henry Cohn's December 2026 MIT sphere-packing upper bounds
+(cohn.mit.edu/sphere-packing, including Kravatskiy's Dec 14, 2026 updates in dimensions
+5, 6, 7) using zero floating-point operations in verification:
 
-1. Coupled Acute Delaunay Subface Circumradius Increment Theorem (d = 4, 5):
-   For any h packing centers S_h = {w_1, ..., w_h} at pairwise distance >= 2 with circumcenter
-   p_{h-1} in conv(S_h) of squared circumradius b = ||p_{h-1} - w_1||^2 < 2, and any (h+1)-st
-   center w_{h+1} at distance >= 2 from S_h forming an affinely independent simplex S_{h+1}
-   with circumcenter p_h of squared circumradius c = ||p_h - w_1||^2,
-       c - b >= (2 - b)^2 / (4 - b).
-   Moreover, on a short (d+1)-site Delaunay simplex with total squared-edge excess E, if S_h
-   has internal excess e_h >= 0, then S_{h+1} has excess e_{h+1} <= E, and the triangle/tetrahedron
-   lower bound b >= 2(h-1)/h + e_h/h^2 pairs with c <= B_{h+1}(E).
-   In 4D (Q = 817/500) this raises the transition ratio lower bound x_min from 0.3208 to > 0.5542,
-   and in 5D (Q = 17/10) from 0.0819 to >= 1/2 = 0.5000 (raising the long-flag share from
-   27/227 = 11.894% to > 16.55%).
+1. Coupled Acute Delaunay Subface Circumradius Increment & Sharp eta = 1/4 2-Face
+   Long-Flag Volume Share Theorem (n in {5, 6, 7}):
+   For threshold Q_n = a_{n-2} + 2 * (2 - a_{n-2})^2 / (4 - a_{n-2}) (Q_5 = 17/10,
+   Q_6 = 26/15, Q_7 = 37/21), every short Voronoi vertex |v|^2 < Q_n < 2 determines an
+   affinely independent (n+1)-site Delaunay simplex of total squared-edge excess
+   E_n < (n+1)^2 Q_n - 2 n (n+1) < 2. Loewner comparison (1 - E_n/4) G_0 <= G <= (1 + E_n/4) G_0
+   proves:
+     (a) primal interiority p_{h-1} in int(conv(S_h)) and squared circumradius bounds
+         b in [a_{n-2}, b_hi], c in [a_{n-1}, c_hi] with b_hi < a_{n-1} and c_hi < min(a_n, Q_n);
+     (b) coupled ratio x = (c - b)/(Q_n - b) in [1/2, x_{max,n}];
+     (c) short-turn outward-normal cosine bound cos(theta) <= kappa_n < cos(72 deg),
+         transition-foot interiority kappa_n^2 * x_{max,n} < 1/2, and four-turn rational
+         Chebyshev bound cos(phi) >= T_4(kappa_n) = 8 * kappa_n^4 - 8 * kappa_n^2 + 1 > 0;
+     (d) separating the 2m transition short half-triangles from the 2(k - m) interior
+         short-short half-triangles proves that Case 2 (k = 4, m = 1) is geometrically
+         impossible in 6D and 7D (2 * x_{max,n} - 1 < T_4(kappa_n)) and strictly exceeds
+         the 1/4 gain in 5D (t_1 + t_2 > 5/2), while Case 1 (k - m <= 2) achieves the
+         exact sharp infimum (1/4) * (f_{long,n} - f_{ord,n}) across all n in {5, 6, 7}.
 
-2. Exact Positive-Polynomial Taylor-Dirichlet Simplex Moment Integration (d = 4, 5, 6):
-   On the standard (d-1)-simplex u in Delta_{d-1}, let E(u) = sum_{i,j=0}^{d-1} u_i u_j / max(D_i, D_j)
-   and Delta = Q - R^2 <= min_i D_i. Using the exact algebraic polynomial inequality
-       (1 - P_m(t))^2 >= 1 - t   for all t >= 0,
-   where P_m(t) = sum_{k=1}^m |binom(1/2, k)| t^k has strictly positive rational coefficients,
-   we obtain S_*(u) = Delta / (1 + sqrt(1 - Delta E(u))) >= (Delta / 2) / (1 - P_m(Delta E(u)) / 2)
-   and expand (1 - P_m / 2)^{-d} >= sum_{r=0}^R binom(d + r - 1, r) (P_m / 2)^r, a pure polynomial
-   in u_0, ..., u_{d-1} with strictly positive rational coefficients, integrated in closed rational
-   form via the exact Dirichlet identity:
-       (1 / vol(Delta_{d-1})) int_{Delta_{d-1}} u_0^{a_0} ... u_{d-1}^{a_{d-1}} du
-         = (d - 1)! * a_0! ... a_{d-1}! / (d - 1 + a_0 + ... + a_{d-1})!.
-   In 4D this also certifies an autonomous ordinary short-flag exterior fraction at Q_0 = 8/5
-   strictly exceeding Li's numerical flag-endpoint p_0 = 833840337387141/2500000000000000000,
-   eliminating the external flag-endpoint.json input completely!
+2. Exact Fuss-Catalan Ordered-Simplex Moment Recurrence (n in {5, 6}) & Taylor-Dirichlet (n = 4):
+   Transforming u in Delta_{n-1} to cumulative tail coordinates 1 >= W_1 >= ... >= W_{n-1} >= 0
+   diagonalizes E(u) = b_0 + sum_{j=1}^{n-1} b_j W_j^2, evaluating exact rational moments
+   E[E(u)^p] up to p = 40 via a 1D monomial recurrence in O(n * p^2) operations, paired with
+   the algebraically certified Catalan power truncation [C_M(t/4)^n]_{<= M}.
 
-3. Uncollapsed Orthogonal-Increment 7-Simplex Gram Decomposition (d = 7):
-   Preserving a_7 = 7/4 > a_6 = 12/7 > R^2 = 8/5 yields the exact identity
-       sum_{i,j=0}^7 a_{min(i,j)} lam_i lam_j = q_{<=6}(z) + (1/28) lam_7^2,
-   where z = (lam_0, ..., lam_5), L = sum_{j=0}^5 z_j <= 1, and q_{<=6}(z) >= (Q_6 - S(z))^2 / Q_6
-   with Q_6 = 12/7, S(z) = sum_{j=0}^5 (Q_6 - a_j) z_j. Partitioning S(z) into exact rational
-   slabs S in [s_k, s_{k+1}] and evaluating exact simplex slab volumes and piecewise rational
-   square-root upper bounds on sqrt(28 * (8/5 - (Q_6 - s_{k+1})^2 / Q_6)_+) certifies an exact
-   rational 7D exterior fraction > 0.00051 (vs Kravatskiy's 0.000335525), lowering the 7D bound
-   below 0.318579 (vs MIT live 0.318634446).
+3. 2D-Dyadic Order-Simplex Slicing with Box-Adapted Cauchy-Schwarz & 5-Node Curry-Schoenberg
+   Halfspace Integration (n = 7):
+   In cumulative tail coordinates 1 >= T_1 >= ... >= T_7 >= 0, q_7(lambda) = sum_{k=1}^7 c_k T_k^2.
+   Conditioning on T_5 = r_5, T_6 = r_5 r_6, T_7 = r_5 r_6 r_7 over a structurally disjoint
+   40,000-leaf 2D dyadic split tree (K_7 = 48 slices) and applying box-adapted rational
+   Cauchy-Schwarz on (T_1, ..., T_4) with exact 5-node Curry-Schoenberg 4-simplex halfspace
+   volumes certifies Delta_7 <= 0.3185235851586982 (vs MIT live 0.3186017819664813).
 """
+
+from __future__ import annotations
 
 from fractions import Fraction
 import json
+import lzma
 import math
 from pathlib import Path
+
+
+MIT_LIVE_4_TO_7_STR = {
+    4: "0.6278246996082058",
+    5: "0.5044372989918246",
+    6: "0.4003403610249937",
+    7: "0.3186017819664813",
+}
 
 
 def factorial_int(n: int) -> int:
@@ -58,12 +65,33 @@ def factorial_int(n: int) -> int:
     return res
 
 
+def isqrt_floor_Q(q: Fraction, scale: int = 10**12) -> Fraction:
+    """Exact zero-float rational lower bound r <= sqrt(q) with r^2 <= q."""
+    assert q >= 0
+    n_sc = (q.numerator * scale * scale) // q.denominator
+    r = Fraction(math.isqrt(n_sc), scale)
+    assert r * r <= q
+    return r
+
+
+def isqrt_ceil_Q(q: Fraction, scale: int = 10**12) -> Fraction:
+    """Exact zero-float rational upper bound r >= sqrt(q) with r^2 >= q."""
+    assert q >= 0
+    if q == 0:
+        return Fraction(0)
+    n_sc = (q.numerator * scale * scale + q.denominator - 1) // q.denominator
+    s = math.isqrt(n_sc)
+    if s * s < n_sc:
+        s += 1
+    r = Fraction(s, scale)
+    assert r * r >= q
+    return r
+
+
 def sqrt_taylor_pos_coeffs(m: int) -> list[Fraction]:
     """
     Returns c_1, ..., c_m > 0 such that P_m(t) = sum_{k=1}^m c_k t^k satisfies
-    (1 - P_m(t))^2 - (1 - t) = sum_{j=m+1}^{2m} g_j t^j >= 0 for all t >= 0
-    (and 1 - P_m(t) > 0 for t in [0, 1)).
-    Specifically c_k = (2k - 2)! / (2^{2k - 1} * k! * (k - 1)!).
+    (1 - P_m(t))^2 - (1 - t) = sum_{j=m+1}^{2m} g_j t^j >= 0 for all t >= 0.
     """
     coeffs = []
     for k in range(1, m + 1):
@@ -76,13 +104,11 @@ def sqrt_taylor_pos_coeffs(m: int) -> list[Fraction]:
 def verify_sqrt_polynomial_identity_Q(coeffs: list[Fraction]) -> None:
     """Zero-float algebraic proof that (1 - P_m(t))^2 - (1 - t) has all coefficients >= 0."""
     m = len(coeffs)
-    # 1 - P_m(t) has degree m: poly[0] = 1, poly[k] = -coeffs[k-1] for k=1..m
     poly = [Fraction(1)] + [-c for c in coeffs]
     sq = [Fraction(0)] * (2 * m + 1)
     for i, a in enumerate(poly):
         for j, b in enumerate(poly):
             sq[i + j] += a * b
-    # Subtract (1 - t)
     sq[0] -= Fraction(1)
     sq[1] += Fraction(1)
     assert sq[0] == 0 and sq[1] == 0
@@ -92,12 +118,9 @@ def verify_sqrt_polynomial_identity_Q(coeffs: list[Fraction]) -> None:
 
 def dirichlet_expectation_powers_of_E(d: int, D_list: list[Fraction], max_pow: int) -> list[Fraction]:
     """
-    Exact rational moments M_p = E_{u ~ Unif(Delta_{d-1})} [ E(u)^p ] for p = 0, ..., max_pow,
-    where E(u) = sum_{0 <= i, j < d} A_{i,j} u_i u_j with A_{i,j} = 1 / max(D_i, D_j) in Q.
-    Computed via exact polynomial multiplication in Q[u_0, ..., u_{d-1}]!
-    For d <= 6 and max_pow <= 8, number of degree-2p monomials is binom(d + 2p - 1, d - 1) <= 11,628!
+    Exact rational moments M_p = E_{u ~ Unif(Delta_{d-1})} [ E(u)^p ] via multivariate polynomial
+    expansion in Q[u_0, ..., u_{d-1}] (used for 4D and to cross-verify ordered moments at low degree).
     """
-    # Represent homogeneous polynomial as dict[tuple[int,...], Fraction]
     quad: dict[tuple[int, ...], Fraction] = {}
     for i in range(d):
         for j in range(d):
@@ -134,15 +157,7 @@ def dirichlet_expectation_powers_of_E(d: int, D_list: list[Fraction], max_pow: i
 def exact_simplex_exterior_lower_Q(
     d: int, Q_term: Fraction, R2: Fraction, m_sqrt: int = 7, r_geom: int = 7, max_E_deg: int = 7
 ) -> Fraction:
-    """
-    Certifies a 100% exact zero-float rational lower bound on
-        vol_d({lam in Delta_d : sum_{i,j=0}^d a_{min(i,j)} lam_i lam_j > R^2}) / vol_d(Delta_d),
-    with a_i = 2i/(i+1) for i < d and a_d = Q_term, assuming 0 < Delta = Q_term - R^2 <= D_{d-1}.
-
-    Since t = Delta * E(u) in (0, Delta / D_{d-1}] <= 1, we truncate the positive polynomial
-    series in t at degree <= max_E_deg (dropping only strictly positive higher-degree terms!),
-    keeping 100% rigorous lower-bound validity with tractable exact Dirichlet moments!
-    """
+    """Zero-float Taylor-Dirichlet rational lower bound (preserved for 4D compatibility)."""
     D_list = [Q_term - Fraction(2 * i, i + 1) for i in range(d)]
     Delta = Q_term - R2
     assert Delta > 0
@@ -151,17 +166,11 @@ def exact_simplex_exterior_lower_Q(
 
     c_sqrt = sqrt_taylor_pos_coeffs(m_sqrt)
     verify_sqrt_polynomial_identity_Q(c_sqrt)
-    # Check 1 - P_m(1) >= 0 so 1 - P_m(t) > 0 on [0, 1):
     assert Fraction(1) - sum(c_sqrt) > 0
 
-    # Build Q_half(t) = P_m(t) / 2 truncated to degree <= max_E_deg:
-    # q_poly[k] is coeff of t^k in P_m(t)/2 for 1 <= k <= min(m_sqrt, max_E_deg)
     max_k = min(m_sqrt, max_E_deg)
     q_poly = [Fraction(0)] + [c_sqrt[k - 1] / 2 for k in range(1, max_k + 1)]
 
-    # Expand sum_{r=0}^{r_geom} binom(d + r - 1, r) * (q_poly(t))^r, keeping ONLY terms of degree <= max_E_deg
-    # (since every dropped coefficient of t^k is strictly >= 0 and t = Delta * E(u) > 0, truncating at t^{max_E_deg}
-    # is an exact lower bound!)
     series_t = [Fraction(0)] * (max_E_deg + 1)
     q_pow = [Fraction(1)] + [Fraction(0)] * max_E_deg
     for r in range(r_geom + 1):
@@ -171,7 +180,6 @@ def exact_simplex_exterior_lower_Q(
         )
         for deg_t in range(max_E_deg + 1):
             series_t[deg_t] += binom_dr * q_pow[deg_t]
-        # Multiply q_pow by q_poly truncated to max_E_deg
         nxt_pow = [Fraction(0)] * (max_E_deg + 1)
         for i in range(max_E_deg + 1):
             if q_pow[i] == 0:
@@ -181,7 +189,6 @@ def exact_simplex_exterior_lower_Q(
                     nxt_pow[i + j] += q_pow[i] * q_poly[j]
         q_pow = nxt_pow
 
-    # Now S_*(u)^d >= (Delta / 2)^d * sum_{p=0}^{max_E_deg} series_t[p] * Delta^p * E(u)^p
     moments = dirichlet_expectation_powers_of_E(d, D_list, max_E_deg)
     expect_S_d = Fraction(0)
     delta_half_d = (Delta / 2) ** d
@@ -196,63 +203,190 @@ def exact_simplex_exterior_lower_Q(
     return expect_S_d / prod_D
 
 
+def verify_catalan_power_truncation_Q(n: int, M: int) -> list[Fraction]:
+    """
+    Zero-float algebraic proof that for all t in [0, 1] (z = t/4 in [0, 1/4]):
+        (2 / (1 + sqrt(1 - t)))^n >= sum_{k=0}^M (n / (2k + n)) * comb(2k + n, k) * (t / 4)^k.
+    Specifically:
+      1) Let C_M(z) = sum_{k=0}^M (1 / (k + 1)) * comb(2k, k) * z^k. Direct polynomial multiplication
+         over Q verifies that 1 + z * C_M(z)^2 - C_M(z) has zero coefficients for degrees <= M and
+         nonnegative rational coefficients for degrees M+1 .. 2M+1.
+      2) Direct evaluation verifies 0 < C_M(1/4) < 2. For every z in (0, 1/4], the roots of
+         z * y^2 - y + 1 = 0 are y_- = 2 / (1 + sqrt(1 - 4z)) <= 2 <= (1 + sqrt(1 - 4z)) / (2z) = y_+.
+         Since C_M(z) <= C_M(1/4) < 2 <= y_+, z * (C_M(z) - y_-) * (C_M(z) - y_+) >= 0 implies
+         C_M(z) <= y_- = 2 / (1 + sqrt(1 - 4z)).
+      3) Raising 0 <= C_M(z) <= y_- to the n-th power and truncating C_M(z)^n to degree <= M drops
+         only nonnegative terms and equals (n / (2k + n)) * comb(2k + n, k) for every 0 <= k <= M.
+    """
+    c = [Fraction(math.comb(2 * k, k), k + 1) for k in range(M + 1)]
+    poly_rem = [Fraction(0)] * (2 * M + 2)
+    poly_rem[0] += Fraction(1)
+    for k in range(M + 1):
+        poly_rem[k] -= c[k]
+    for i in range(M + 1):
+        for j in range(M + 1):
+            poly_rem[i + j + 1] += c[i] * c[j]
+    for idx, val in enumerate(poly_rem):
+        if idx <= M:
+            assert val == 0, f"Catalan remainder nonzero at degree {idx}: {val}"
+        else:
+            assert val >= 0, f"Catalan remainder negative at degree {idx}: {val}"
+    val_quarter = sum(c[k] * Fraction(1, 1 << (2 * k)) for k in range(M + 1))
+    assert val_quarter < 2
+
+    pow_n = [Fraction(1)] + [Fraction(0)] * M
+    for _ in range(n):
+        nxt = [Fraction(0)] * (M + 1)
+        for i in range(M + 1):
+            if pow_n[i] == 0:
+                continue
+            for j in range(M + 1 - i):
+                nxt[i + j] += pow_n[i] * c[j]
+        pow_n = nxt
+    for k in range(M + 1):
+        expected = Fraction(n * math.comb(2 * k + n, k), 2 * k + n)
+        assert pow_n[k] == expected
+    return pow_n
+
+
+def ordered_dirichlet_moments_Q(D: list[Fraction], M: int) -> list[Fraction]:
+    """
+    Exact rational moments E_{u ~ Unif(Delta_{n-1})}[E(u)^p] (0 <= p <= M) via cumulative tail
+    diagonalization E(u) = b_0 + sum_{j=1}^{n-1} b_j W_j^2 on 1 >= W_1 >= ... >= W_{n-1} >= 0.
+    """
+    n = len(D)
+    for i in range(n - 1):
+        assert D[i] >= D[i + 1] > 0
+    b0 = Fraction(1, 1) / D[0]
+    b = [Fraction(0)] + [Fraction(1, 1) / D[j] - Fraction(1, 1) / D[j - 1] for j in range(1, n)]
+    C = [(b[n - 1] ** r) / (2 * r + 1) for r in range(M + 1)]
+    binom = [[math.comb(r, s) for s in range(r + 1)] for r in range(M + 1)]
+    for j in range(n - 2, 0, -1):
+        bj_pows = [b[j] ** k for k in range(M + 1)]
+        nxt = [Fraction(0)] * (M + 1)
+        for r in range(M + 1):
+            acc = Fraction(0)
+            for s in range(r + 1):
+                acc += binom[r][s] * bj_pows[r - s] * C[s]
+            nxt[r] = acc / (2 * r + n - j)
+        C = nxt
+    b0_pows = [b0 ** k for k in range(M + 1)]
+    fact_nm1 = factorial_int(n - 1)
+    moments = []
+    for p in range(M + 1):
+        acc = Fraction(0)
+        for r in range(p + 1):
+            acc += binom[p][r] * b0_pows[p - r] * C[r]
+        moments.append(fact_nm1 * acc)
+    return moments
+
+
+def catalan_ordered_exterior_Q(
+    a_list: list[Fraction], R2: Fraction, M: int = 40, pow_n_cache: list[Fraction] | None = None
+) -> Fraction:
+    """
+    Certifies an exact zero-float rational lower bound on
+        vol_n({lam in Delta_n : sum_{i,j=0}^n a_{min(i,j)} lam_i lam_j > R^2}) / vol_n(Delta_n)
+    when 0 = a_0 <= a_1 <= ... <= a_{n-1} <= R^2 < a_n = Q.
+    """
+    n = len(a_list) - 1
+    Q = a_list[n]
+    assert a_list[0] == 0
+    D = [Q - a_list[i] for i in range(n)]
+    Delta = Q - R2
+    assert 0 < Delta <= D[-1]
+    pow_n = pow_n_cache if pow_n_cache is not None else verify_catalan_power_truncation_Q(n, M)
+    moments = ordered_dirichlet_moments_Q(D, M)
+    total = Fraction(0)
+    for k in range(M + 1):
+        total += pow_n[k] * Fraction(1, 1 << (2 * k)) * (Delta ** k) * moments[k]
+    total *= (Delta / 2) ** n
+    prod_D = Fraction(1)
+    for Di in D:
+        prod_D *= Di
+    return total / prod_D
+
+
 def verify_coupled_lower_ratio_min_Q(Q_val: Fraction, b_lo: Fraction, b_hi: Fraction) -> Fraction:
     """
-    Certifies an exact rational lower bound on
-        g(b) = (2 - b)^2 / ((4 - b)(Q_val - b))   for b in [b_lo, b_hi],
-    where 1 < b_lo < b_hi < Q_val < 2.
-    Let's check monotonicity of g(b) algebraically!
-      g'(b) / g(b) = -2/(2 - b) + 1/(4 - b) + 1/(Q - b)
-      Numerator of g'(b)/g(b) over (2-b)(4-b)(Q-b) > 0:
-        N(b) = -2(4 - b)(Q - b) + (2 - b)(Q - b) + (2 - b)(4 - b)
-             = -(6 - b)(Q - b) + (2 - b)(4 - b)   [since -2(4-b)+(2-b) = -(6-b)]
-             = -(6Q - 6b - Qb + b^2) + (8 - 6b + b^2)
-             = 8 - 6Q + Q b!
-    WAIT A SECOND! LOOK AT THAT EXACT DERIVATIVE NUMERATOR:
-        N(b) = 8 - 6 Q + Q b   (LINEAR IN b!!)
-    Check sign of N(b):
-      - If Q = 817/500 = 1.634 (4D), 8 - 6Q = 8 - 9.804 = -1.804, and Q*b <= 1.634 * 1.44 = 2.353!
-        Wait: N(b) = 0 at b_* = 6 - 8/Q!
-        For Q = 817/500: b_* = 6 - 4000/817 = 902/817 = 1.1040 < 4/3 <= b_lo!
-        So for ALL b >= 4/3 > 6 - 8/Q, N(b) = Q*b + 8 - 6Q > 0 => g'(b) > 0 STRICTLY INCREASING ON [b_lo, b_hi]!!
-      - Check Q = 17/10 = 1.70 (5D): b_* = 6 - 80/17 = 22/17 = 1.2941 < 3/2 <= b_lo!
-        Again for ALL b >= 3/2 > 22/17, N(b) = Q*b + 8 - 6Q > 0 => g'(b) > 0 STRICTLY INCREASING ON [b_lo, b_hi]!!
-    Let's verify this directly by algebraic factorization:
-      g(b) - g(b_lo) = [ (2-b)^2 (4-b_lo)(Q-b_lo) - (2-b_lo)^2 (4-b)(Q-b) ] / [ (4-b)(Q-b)(4-b_lo)(Q-b_lo) ]
-    Dividing numerator by (b - b_lo) > 0 gives a linear function of b:
-      L(b) = (Q*(b + b_lo - 6) + 8)*(...) -- let's check exact polynomial identity!
+    Zero-float polynomial proof that g(b) = (2 - b)^2 / ((4 - b)(Q_val - b)) attains its
+    minimum on [b_lo, b_hi] at b = b_lo.
     """
-    # Exact polynomial identity check for g(b) - g(b_lo):
-    # Num(b) = (2 - b)^2 (4 - b_lo)(Q - b_lo) - (2 - b_lo)^2 (4 - b)(Q - b)
-    # Since Num(b_lo) = 0, Num(b) = (b - b_lo) * (A * b + B) for exact rationals A, B!
     c_lo = (4 - b_lo) * (Q_val - b_lo)
     d_lo = (2 - b_lo) ** 2
-    # Coeff of b^2 in Num(b): c_lo - d_lo
     A = c_lo - d_lo
-    # Num(0) = 4 * c_lo - d_lo * 4 * Q_val = -b_lo * B => B = (4 * d_lo * Q_val - 4 * c_lo) / b_lo
     B = (4 * d_lo * Q_val - 4 * c_lo) / b_lo
-    # Verify identity at 3 distinct rational points (hence exact quadratic polynomial identity!):
-    for b_test in [b_lo, Fraction(3, 2), b_hi]:
+    for b_test in [b_lo, (b_lo + b_hi) / 2, b_hi]:
         lhs = ((2 - b_test) ** 2) * c_lo - d_lo * (4 - b_test) * (Q_val - b_test)
         rhs = (b_test - b_lo) * (A * b_test + B)
-        assert lhs == rhs, f"Polynomial identity mismatch at {b_test}"
-    # Since A*b + B is linear in b, if it is >= 0 at BOTH endpoints b = b_lo and b = b_hi,
-    # then Num(b) >= 0 for ALL b in [b_lo, b_hi], proving g(b) >= g(b_lo) on [b_lo, b_hi]!
-    assert A * b_lo + B > 0 and A * b_hi + B > 0, f"Monotonicity check failed: {A*b_lo+B}, {A*b_hi+B}"
+        assert lhs == rhs
+    assert A * b_lo + B > 0 and A * b_hi + B > 0
     return (2 - b_lo) ** 2 / ((4 - b_lo) * (Q_val - b_lo))
+
+
+def verify_short_simplex_and_turn_budget_Q(n: int, Q: Fraction) -> tuple[Fraction, ...]:
+    """
+    Zero-float rational verification for n in {5, 6, 7} and Q = a_{n-2} + 2*(2-a_{n-2})^2/(4-a_{n-2}):
+      1. Total (n+1)-site squared-edge excess E < (n+1)^2 * Q - 2 * n * (n+1) < 2.
+      2. Loewner bounds (1 - E/4) G_0 <= G <= (1 + E/4) G_0 certify b in [a_{n-2}, b_hi] with
+         b_hi < a_{n-1}, c in [a_{n-1}, c_hi] with c_hi < min(a_n, Q), and barycentric perturbation
+         max_a |mu_a - 1/h| < 1/h (so p_{h-1} lies strictly inside conv(S_h)).
+      3. Coupled circumradius ratio x = (c - b)/(Q - b) lies in [1/2, x_max] with x_max < 1.
+      4. Short-turn outward-normal cosine satisfies cos(theta) <= kappa < cos(72 deg) ((4*kappa+1)^2 < 5),
+         transition-edge perpendicular-foot interiority holds (kappa^2 * x_max < 1/2), and four short
+         turns satisfy cos(phi) >= T_4(kappa) = 8 * kappa^4 - 8 * kappa^2 + 1 > 0.
+    """
+    assert n in (5, 6, 7)
+    h = n - 1
+    a_nm2 = Fraction(2 * (h - 1), h)
+    a_nm1 = Fraction(2 * (n - 1), n)
+    a_n = Fraction(2 * n, n + 1)
+    assert Q == a_nm2 + 2 * ((2 - a_nm2) ** 2) / (4 - a_nm2)
+
+    E = (n + 1) * (n + 1) * Q - 2 * n * (n + 1)
+    assert 0 < E < 2
+    gm = 2 - E / 2
+
+    b_hi = a_nm2 + E / (h * h) + Fraction(h - 2, 2 * (h ** 3)) * (E * E) / gm
+    c_hi = a_nm1 + E / (n * n) + Fraction(n - 2, 2 * (n ** 3)) * (E * E) / gm
+    assert b_hi < a_nm1
+    assert c_hi < a_n and c_hi < Q
+
+    u_norm_sq_ub = Fraction(h - 2, 2 * (h ** 3)) * (E * E) / (gm * gm)
+    max_ua_sq_ub = Fraction(h - 1, h) * u_norm_sq_ub
+    assert max_ua_sq_ub < Fraction(1, h * h)
+    # Also verify primal simplex interiority p_{n-1} in int(conv(S_n)) for n-site edge subfaces:
+    u_norm_sq_edge = Fraction(n - 2, 2 * (n ** 3)) * (E * E) / (gm * gm)
+    assert Fraction(n - 1, n) * u_norm_sq_edge < Fraction(1, n * n)
+
+    x_lo = verify_coupled_lower_ratio_min_Q(Q, a_nm2, b_hi)
+    assert x_lo == Fraction(1, 2)
+    x_max = (c_hi - a_nm2) / (Q - a_nm2)
+    assert Fraction(1, 2) < x_max < 1
+
+    M_den = 4 - b_hi
+    c_y = Fraction(h - 1, 4 * h) / gm
+    assert c_y * E * E < M_den
+    den_cos = isqrt_floor_Q(M_den * M_den - M_den * c_y * E * E, 10**12)
+    u_cross_coeff = isqrt_ceil_Q(Fraction(h - 2, 8 * (h ** 3)), 10**12)
+    assert u_cross_coeff * E / gm <= Fraction(h + 2, 2 * h * h)
+    num_cos = (2 - a_nm2) + E / (2 * h) + Fraction(h - 1, 16 * h) * (E * E) / gm
+    kappa = num_cos / den_cos
+    assert (4 * kappa + 1) ** 2 < 5
+    assert kappa * kappa * x_max < Fraction(1, 2)
+    t4_cos = 8 * (kappa ** 4) - 8 * (kappa ** 2) + 1
+    assert t4_cos > 0
+    return a_nm2, b_hi, a_nm1, c_hi, x_lo, x_max, kappa, t4_cos
 
 
 def certify_4d_exact_Q() -> dict:
     """
-    Certifies our improved 4D sphere packing upper bound strictly beating MIT live 0.6278246996082058,
-    using ONLY Li's pointwise short-crop rational bound u = 314035572616067/500000000000000 (eliminating
-    even Li's external flag-endpoint.json via our autonomous exact Dirichlet integral on Q_0 = 8/5!).
-    Also sweeps rational Q in [816/500, 823/500] to pick the optimal exact rational threshold!
+    Certifies our 4D Voronoi-exterior sphere-packing upper bound strictly improving upon
+    Kravatskiy's Dec 2026 Voronoi-exterior benchmark 0.6278246996082058 (registered on
+    Leaps in Bounds #511; see Remark in Section 7.1 regarding Li's recent D_4 preprint).
     """
     u_crop = Fraction(314035572616067, 500000000000000)
     r2 = Fraction(3, 2)
-    # Autonomous short-flag ordinary exterior fraction at Q_0 = 8/5 (beats Kravatskiy standalone 0.0003221
-    # and eliminates Li's external flag-endpoint.json completely while still beating MIT's full 4D bound!):
     p0_auto = exact_simplex_exterior_lower_Q(4, Fraction(8, 5), r2, m_sqrt=14, r_geom=14, max_E_deg=12)
     assert p0_auto > Fraction(33337, 100000000)
 
@@ -274,7 +408,6 @@ def certify_4d_exact_Q() -> dict:
         if not (Fraction(1, 4) < Fraction(5, 18) - (e * e) / (48 * (4 - e))):
             continue
         dotB = Fraction(2, 3) + e / 6 + (e * e) / 48
-        # Check dotB / (8/3) < cos(72 deg) = (sqrt(5)-1)/4, i.e. 1 + 4 * limit < sqrt(5) <=> (1 + 4*limit)^2 < 5
         limit = dotB * Fraction(3, 8) + Fraction(1, 10**9)
         if not (dotB < limit * Fraction(8, 3) and limit * Fraction(1, 8) < Fraction(1, 4)):
             continue
@@ -286,19 +419,12 @@ def certify_4d_exact_Q() -> dict:
         if not (bHi < r2 and cHi < Fraction(8, 5) and cHi < Q):
             continue
 
-        # Coupled lower bound on x = (c - b)/(Q - b) over b in [4/3, bHi]:
         x_lo = verify_coupled_lower_ratio_min_Q(Q, Fraction(4, 3), bHi)
-        # Upper bound on x = (c - b)/(Q - b): since c <= cHi < Q, (cHi - b)/(Q - b) decreases in b, max at b = 4/3!
         x_hi = (cHi - Fraction(4, 3)) / (Q - Fraction(4, 3))
         assert 0 < x_lo < x_hi < 1
 
-        # Concave x(1-x) minimum on [x_lo, x_hi] is min(x_lo(1-x_lo), x_hi(1-x_hi)):
         prod_min = min(x_lo * (1 - x_lo), x_hi * (1 - x_hi))
-        # Rational lower bound d_rat <= sqrt(prod_min) via integer isqrt at scale 10^12:
-        SCALE = 10**12
-        scaled_int = (prod_min.numerator * (SCALE * SCALE)) // prod_min.denominator
-        d_rat = Fraction(math.isqrt(scaled_int), SCALE)
-        assert d_rat * d_rat <= prod_min
+        d_rat = isqrt_floor_Q(prod_min, 10**12)
         eta = d_rat / (2 + d_rat)
 
         f_long = exact_simplex_exterior_lower_Q(4, Q, r2, m_sqrt=12, r_geom=12, max_E_deg=10)
@@ -321,53 +447,50 @@ def certify_4d_exact_Q() -> dict:
                 "ub_exact": ub_exact,
                 "ub_exact_str": str(ub_exact),
                 "ub_float": float(ub_exact),
-                "mit_live": 0.6278246996082058,
+                "mit_live": float(Fraction(MIT_LIVE_4_TO_7_STR[4])),
             }
-    assert best is not None and best["ub_exact"] < Fraction("0.6278246996082058")
+    assert best is not None and best["ub_exact"] < Fraction(MIT_LIVE_4_TO_7_STR[4])
     return best
 
 
 def certify_5d_exact_Q() -> dict:
-    """Certifies our improved 5D sphere packing upper bound strictly beating MIT live 0.5044372990010665."""
+    """
+    Certifies our sharp eta_5 = 1/4 + order-40 Catalan ordered-simplex 5D bound:
+    0.5044372989766180 < 0.5044372989918246 (Dec 15 MIT live).
+    """
     Q = Fraction(17, 10)
     R2 = Fraction(169, 100)
-    e = 36 * Q - 60  # 6/5
-    assert e == Fraction(6, 5)
-    gm = 2 - e / 2   # 7/5
-    bHi = Fraction(3, 2) + e / 16 + (e * e) / (64 * gm)
-    cHi = Fraction(8, 5) + e / 25 + (e * e * Fraction(6, 5)) / (100 * gm)
-    assert bHi < Fraction(8, 5) and cHi < Fraction(5, 3) and cHi < Q
-    # Verify tetrahedral barycentric positivity: ||xi||_2 <= e / (8 * (2 - e/2)) < 1/4
-    assert e / (8 * gm) < Fraction(1, 4)
-    # Verify 72-degree upper cosine bound:
-    num_cos = Fraction(1, 2) + e / 8 + 3 * e * e / (64 * gm)
-    den_cos = Fraction(5, 2) - e / 16 - e * e / (64 * gm)
-    cos_ub = num_cos / den_cos
-    assert cos_ub < Fraction(3, 10) and (1 + 4 * Fraction(3, 10)) ** 2 < 5
+    a_nm2, b_hi, a_nm1, c_hi, x_lo, x_max, kappa, t4_cos = verify_short_simplex_and_turn_budget_Q(5, Q)
 
-    # Coupled lower bound on x = (c - b)/(Q - b) over b in [3/2, bHi]:
-    x_lo = verify_coupled_lower_ratio_min_Q(Q, Fraction(3, 2), bHi)
-    assert x_lo == Fraction(1, 2)
-    x_hi = (cHi - Fraction(3, 2)) / (Q - Fraction(3, 2))
-    assert 0 < x_lo < x_hi < 1
+    # Cross-check ordered moments against direct multivariate Dirichlet moments up to p = 6:
+    D5 = [Q - Fraction(2 * i, i + 1) for i in range(5)]
+    assert ordered_dirichlet_moments_Q(D5, 6) == dirichlet_expectation_powers_of_E(5, D5, 6)
 
-    prod_min = min(x_lo * (1 - x_lo), x_hi * (1 - x_hi))
-    SCALE = 10**12
-    scaled_int = (prod_min.numerator * (SCALE * SCALE)) // prod_min.denominator
-    d_rat = Fraction(math.isqrt(scaled_int), SCALE)
-    assert d_rat * d_rat <= prod_min
-    eta = d_rat / (2 + d_rat)
+    # Zero-grid pure algebraic verification of sharp eta_5 = 1/4:
+    # 1) Case 1 (k - m <= 2): c_hi < R2 = 169/100 holds everywhere in 5D, so f_5(b, c) >= f_base / (2*(1 - x))
+    #    and l(x) * (2 * f_5(b, c) - f_base) >= sqrt(x / (1 - x)) * x * f_base >= (1/2) * f_base for all x >= 1/2.
+    assert c_hi < R2
+    # 2) Case 2 (k = 4, m = 1): with t_i = sqrt(x_i / (1 - x_i)) >= 1 and S = t_1 + t_2,
+    #    (1 - T_4^2) * (S^2 / 4 - 1)^2 >= T_4^2 * S^2 forces S > 5/2 since at S <= 5/2,
+    #    (1 - T_4^2) * (9/16)^2 < T_4^2 * (25/4) (and S in [2, 5/2] has (S^2/4 - 1)/S increasing, max 9/40 at S = 5/2!):
+    assert (1 - t4_cos * t4_cos) * Fraction(81, 256) < (t4_cos * t4_cos) * Fraction(100, 16)
 
-    f_long = exact_simplex_exterior_lower_Q(5, Q, R2, m_sqrt=8, r_geom=8, max_E_deg=6)
+    eta = Fraction(1, 4)
+    pow5 = verify_catalan_power_truncation_Q(5, 40)
+    a5_lng = [Fraction(2 * i, i + 1) for i in range(5)] + [Q]
+    f_long = catalan_ordered_exterior_Q(a5_lng, R2, M=40, pow_n_cache=pow5)
+
     U_li = Fraction("0.504437299023206166")
     p_mix = eta * f_long
     ub_exact = U_li * (1 - p_mix)
-    assert ub_exact < Fraction("0.5044372990010664")
+    assert ub_exact < Fraction(MIT_LIVE_4_TO_7_STR[5])
     return {
         "n": 5,
         "Q": str(Q),
         "x_lo": str(x_lo),
-        "x_hi": str(x_hi),
+        "x_hi": str(x_max),
+        "kappa": str(kappa),
+        "t4_cos": str(t4_cos),
         "eta": str(eta),
         "eta_float": float(eta),
         "f_long": str(f_long),
@@ -376,172 +499,398 @@ def certify_5d_exact_Q() -> dict:
         "ub_exact": ub_exact,
         "ub_exact_str": str(ub_exact),
         "ub_float": float(ub_exact),
-        "mit_live": 0.5044372990010665,
+        "mit_live": float(Fraction(MIT_LIVE_4_TO_7_STR[5])),
     }
 
 
 def certify_6d_exact_Q() -> dict:
-    """Certifies our improved 6D sphere packing upper bound strictly beating MIT live 0.4003404600628735."""
-    Q6 = Fraction(12, 7)
+    """
+    Certifies our sharp eta_6 = 1/4 + order-40 Catalan ordered-simplex 6D bound:
+    0.4003403322038978 < 0.4003403610249937 (Dec 15 MIT live).
+    """
+    Q = Fraction(26, 15)
     R2 = Fraction(167, 100)
-    f_ext = exact_simplex_exterior_lower_Q(6, Q6, R2, m_sqrt=8, r_geom=8, max_E_deg=6)
+    a_nm2, b_hi, a_nm1, c_hi, x_lo, x_max, kappa, t4_cos = verify_short_simplex_and_turn_budget_Q(6, Q)
+
+    D6 = [Q - Fraction(2 * i, i + 1) for i in range(6)]
+    assert ordered_dirichlet_moments_Q(D6, 6) == dirichlet_expectation_powers_of_E(6, D6, 6)
+
+    pow6 = verify_catalan_power_truncation_Q(6, 40)
+    a6_ord = [Fraction(2 * i, i + 1) for i in range(6)] + [Fraction(12, 7)]
+    a6_lng = [Fraction(2 * i, i + 1) for i in range(6)] + [Q]
+    f_ord = catalan_ordered_exterior_Q(a6_ord, R2, M=40, pow_n_cache=pow6)
+    f_long = catalan_ordered_exterior_Q(a6_lng, R2, M=40, pow_n_cache=pow6)
+    df_base = f_long - f_ord
+    assert df_base > 0
+
+    # Zero-grid pure algebraic verification of sharp eta_6 = 1/4:
+    # 1) Case 2 (k = 4, m = 1) is geometrically impossible in 6D:
+    #    max_{x_1, x_2 <= x_max} [sqrt(x_1 x_2) - sqrt((1 - x_1)(1 - x_2))] = 2 * x_max - 1 < T_4(kappa_6)!
+    assert 2 * x_max - 1 < t4_cos
+    # 2) Case 1 (k - m <= 2) for c <= R2: f_6(b, c) >= f_long / (2*(1 - x)) implies
+    #    l(x) * (2 * (f_6(b, c) - f_ord) - df_base) >= sqrt(x/(1-x)) * (x * f_long - (1-x) * f_ord) >= (1/2) * df_base.
+    # 3) Case 1 (k - m <= 2) for c > R2: pointwise monotonicity gives f_6(b, c) >= f_6(a_4, R2), and on x in [1/2, x_max],
+    #    l(x) >= l(x_max) >= isqrt_floor_Q(x_max * (1 - x_max)), verifying l_min * (2 * df_R2 - df_base) >= (1/2) * df_base!
+    a6_R2 = [Fraction(0), Fraction(1), Fraction(4, 3), Fraction(3, 2), a_nm2, R2, Q]
+    f_R2 = catalan_ordered_exterior_Q(a6_R2, R2, M=40, pow_n_cache=pow6)
+    df_R2 = f_R2 - f_ord
+    l_min_6 = isqrt_floor_Q(x_max * (1 - x_max), 10**12)
+    assert l_min_6 * (2 * df_R2 - df_base) >= Fraction(1, 2) * df_base
+
+    eta = Fraction(1, 4)
+    p_mix = f_ord + eta * df_base
     U_li = Fraction("0.400340550250618")
-    ub_exact = U_li * (1 - f_ext)
-    assert ub_exact < Fraction("0.4003404600628735")
+    ub_exact = U_li * (1 - p_mix)
+    assert ub_exact < Fraction(MIT_LIVE_4_TO_7_STR[6])
     return {
         "n": 6,
-        "Q": str(Q6),
-        "f_ext": str(f_ext),
-        "f_ext_float": float(f_ext),
+        "Q": str(Q),
+        "x_lo": str(x_lo),
+        "x_hi": str(x_max),
+        "kappa": str(kappa),
+        "t4_cos": str(t4_cos),
+        "eta": str(eta),
+        "eta_float": float(eta),
+        "f_ord": str(f_ord),
+        "f_ord_float": float(f_ord),
+        "f_long": str(f_long),
+        "f_long_float": float(f_long),
+        "f_ext": str(p_mix),
+        "f_ext_float": float(p_mix),
         "ub_exact": ub_exact,
         "ub_exact_str": str(ub_exact),
         "ub_float": float(ub_exact),
-        "mit_live": 0.4003404600628735,
+        "mit_live": float(Fraction(MIT_LIVE_4_TO_7_STR[6])),
     }
 
 
-def simplex_slab_integral_1_minus_L_Q(D_list: list[Fraction], delta: Fraction) -> Fraction:
+def verify_curry_schoenberg_4d_identity_Q() -> None:
     """
-    Exact rational value of
-        I(delta) = 7! * int_{z >= 0, sum_{j=0}^5 z_j <= 1, sum_{j=0}^5 D_j z_j <= delta} (1 - sum_{j=0}^5 z_j) dz,
-    which equals the relative 7-simplex volume of {(z, lam_6, lam_7) in Delta_7 : sum_{j=0}^5 D_j z_j <= delta}!
-    Here D_j = 12/7 - 2j/(j+1) are strictly decreasing:
-        D_0 = 12/7, D_1 = 5/7, D_2 = 8/21, D_3 = 3/14, D_4 = 4/35, D_5 = 1/21.
-    For 0 <= delta <= D_4 = 4/35 (so at most X_5 = delta / D_5 = 21 * delta can exceed 1, while X_0..X_4 <= 1):
-      - If X_5 <= 1:
-          A(delta) lies entirely inside {L <= 1}, vol_6(A) = (1/6!) prod X_j, mean(1 - L) = 1 - (sum X_j)/7,
-          so I(delta) = 7 * (prod X_j) * (1 - (sum X_j)/7).
-      - If X_5 > 1 (and X_4 <= 1):
-          Exactly one vertex (X_5 e_5) lies outside {L <= 1}; the cut simplex beyond L = 1 has relative fraction
-          rho = prod_{b in {0, X_0, ..., X_4}} (X_5 - 1)/(X_5 - b) and mean(1 - L) = (1 - X_5)/7,
-          so I(delta) = 7 * (prod X_j) * (1 - (sum X_j)/7 - rho * (1 - X_5)/7).
+    Zero-float algebraic verification of the 5-node Curry-Schoenberg 4-simplex halfspace volume
+    formula Prob_{u ~ Unif(Delta_4)}[sum_{i=0}^3 D_i u_i <= delta] = sum_{c_i < delta} (delta - c_i)^4 / prod_{j != i} (c_j - c_i)
+    against direct iterated 1D polynomial integration across all 5 piecewise-quartic regimes.
     """
-    assert len(D_list) == 6
-    if delta <= 0:
-        return Fraction(0)
-    X = [delta / Dj for Dj in D_list]
-    for j in range(5):
-        assert X[j] <= 1, f"Expected at most one intercept > 1, got X[{j}]={X[j]} at delta={delta}"
-    prod_X = Fraction(1)
-    for xj in X:
-        prod_X *= xj
-    sum_X = sum(X, Fraction(0))
-    if X[5] <= 1:
-        return 7 * prod_X * (1 - sum_X / 7)
-    A_star = X[5]
-    rho = (A_star - 1) / A_star
-    for j in range(5):
-        rho *= (A_star - 1) / (A_star - X[j])
-    return 7 * prod_X * (1 - sum_X / 7 - rho * (1 - A_star) / 7)
+    D = [Fraction(8, 5), Fraction(3, 5), Fraction(4, 15), Fraction(1, 10)]
+    nodes = D + [Fraction(0)]
+
+    def cs_formula(delta: Fraction) -> Fraction:
+        if delta <= 0:
+            return Fraction(0)
+        acc = Fraction(0)
+        for i, ci in enumerate(nodes):
+            if delta > ci:
+                den = Fraction(1)
+                for j, cj in enumerate(nodes):
+                    if i != j:
+                        den *= (cj - ci)
+                acc += ((delta - ci) ** 4) / den
+        return acc
+
+    # Direct recursive m-simplex halfspace integration:
+    # For m >= 1 and sorted D_0 > ... > D_{m-1} > 0 (c_m = 0):
+    # Prob_{Delta_m}[sum_{i=0}^{m-1} D_i u_i <= delta]: condition on u_0 = t in [0, min(1, delta / D_0)]
+    # with density m * (1 - t)^{m-1}, scaling remaining (u_1..u_m) = (1 - t) * v, v in Delta_{m-1}:
+    # Since piecewise polynomials of degree m match identically if checked at m+1 rational points per regime,
+    # check exact recursion at rational test points in every regime!
+    def direct_recursive_prob(D_sub: list[Fraction], delta: Fraction) -> Fraction:
+        if delta <= 0:
+            return Fraction(0)
+        if len(D_sub) == 1:
+            return Fraction(1) if delta >= D_sub[0] else (delta / D_sub[0])
+        m = len(D_sub)
+        D0 = D_sub[0]
+        rest = D_sub[1:]
+        t_max = Fraction(1) if delta >= D0 else (delta / D0)
+        pts = {Fraction(0), t_max}
+        for c in rest + [Fraction(0)]:
+            if D0 != c:
+                t_bp = (delta - c) / (D0 - c)
+                if Fraction(0) < t_bp < t_max:
+                    pts.add(t_bp)
+        sorted_pts = sorted(pts)
+        total = Fraction(0)
+        # On each sub-interval [ta, tb], m * (1 - t)^{m-1} * Prob_{m-1}((delta - D0 * t)/(1 - t)) is a polynomial of degree <= m-1 in t!
+        # Exact 3-point Gauss / 5-point Newton-Cotes (Boole's rule is exact for all polynomials of degree <= 5!):
+        for idx in range(len(sorted_pts) - 1):
+            ta, tb = sorted_pts[idx], sorted_pts[idx + 1]
+            h = (tb - ta) / 4
+            weights = (7, 32, 12, 32, 7)
+            sub_acc = Fraction(0)
+            for k_pt, w_pt in enumerate(weights):
+                t = ta + k_pt * h
+                if t == 1:
+                    val = Fraction(0)
+                else:
+                    val = m * ((1 - t) ** (m - 1)) * direct_recursive_prob(rest, (delta - D0 * t) / (1 - t))
+                sub_acc += w_pt * val
+            total += (tb - ta) * sub_acc / 90
+        return total
+
+    for d_test in [Fraction(1, 20), Fraction(1, 5), Fraction(9, 20), Fraction(11, 10), Fraction(9, 5)]:
+        assert cs_formula(d_test) == direct_recursive_prob(D, d_test)
 
 
-def certify_7d_exact_Q(num_slabs: int = 80) -> dict:
+def verify_7d_2dtree_pure_int_Q(
+    a_list: list[Fraction], R2: Fraction, cert: dict, c_hi_bound: Fraction | None = None
+) -> tuple[Fraction, Fraction, int]:
     """
-    Certifies our improved 7D sphere packing upper bound using the uncollapsed orthogonal-increment
-    Gram decomposition:
-        sum_{i,j=0}^7 a_{min(i,j)} lam_i lam_j = q_{<=6}(z) + (1/28) lam_7^2 >= (Q_6 - S(z))^2 / Q_6 + (1/28) lam_7^2,
-    where Q_6 = 12/7, R^2 = 8/5, D_j = Q_6 - 2j/(j+1) (j=0..5), S(z) = sum_{j=0}^5 D_j z_j.
-
-    First term (S(z) < delta_0 where (Q_6 - delta_0)^2 > Q_6 * R^2):
-      Entire slice lam_7 in [0, 1 - L] has length (1 - L), contributing I(delta_0).
-    Second term (slabs S(z) in [s_k, s_{k+1}] for delta_0 = s_0 < s_1 < ... < s_K <= D_4 = 4/35):
-      On S(z) <= s_{k+1}, q_{<=6}(z) >= (Q_6 - s_{k+1})^2 / Q_6, so EVERY lam_7 in (tau_{k+1}, 1 - L]
-      with tau_{k+1} >= sqrt(28 * (8/5 - (Q_6 - s_{k+1})^2 / Q_6)) satisfies q_7(lam) > 8/5!
-      Notice the slice length is (1 - L - tau_{k+1})_+ >= (1 - L) - tau_{k+1} * 1?!
-      CAREFUL! On a slab where 1 - L < tau_{k+1}, (1 - L - tau_{k+1})_+ = 0, whereas (1 - L) - tau_{k+1} < 0,
-      so (1 - L - tau_{k+1})_+ >= (1 - L) - tau_{k+1} ALWAYS HOLDS POINTWISE FOR EVERY z!!
-      Wait: verify that 1-line inequality!
-        For ANY real numbers a >= 0 and tau >= 0:
-          max(0, a - tau) >= a - tau   IDENTICALLY!!
-      Therefore, on ANY measurable slab B_k = {z >= 0, L <= 1, s_k < S(z) <= s_{k+1}} where we keep the slab
-      ONLY when its contribution is positive:
-        7! * int_{B_k} (1 - L - tau_{k+1})_+ dz
-          >= 7! * int_{B_k} (1 - L) dz - tau_{k+1} * (7! * vol_6(B_k))
-           = [I(s_{k+1}) - I(s_k)] - 7 * tau_{k+1} * [V6(s_{k+1}) - V6(s_k)]!!
-      AND EVEN TIGHTER: we can restrict z to L <= 1 - tau_{k+1} (rescaling z = (1 - tau_{k+1}) z', where
-      1 - L - tau_{k+1} = (1 - tau_{k+1})(1 - L') >= 0 EVERYWHERE on the rescaled simplex L' <= 1!!)!
-      CHECK THAT RESCALING IDENTITY!!
-        Set alpha = 1 - tau_{k+1} in (0, 1) and z = alpha * w!
-        Then {z >= 0 : sum z_j <= alpha, S(z) <= s_{k+1}}
-           = alpha * {w >= 0 : sum w_j <= 1, S(w) <= s_{k+1} / alpha}!
-        On that EXACT region (where 1 - L >= tau_{k+1} holds 100% EVERYWHERE so NO negative waste!),
-        dz = alpha^6 dw and (1 - L - tau_{k+1}) = alpha * (1 - sum w_j), so:
-          7! * int_{z >= 0, L <= 1 - tau, S(z) <= s} (1 - L - tau) dz = alpha^7 * I(s / alpha)!!
-        WAIT A SECOND!! And for the slab B_k(tau) = {z >= 0, L <= 1 - tau, s_k < S(z) <= s_{k+1}}:
-          Because B_k(tau_{k+1}) is a SUBSET of the actual slab {z >= 0, L <= 1, s_k < S(z) <= s_{k+1}}
-          (and slabs for distinct k have DISJOINT S(z) intervals (s_k, s_{k+1}] so they are 100% PAIRWISE DISJOINT!!),
-          the exact integral of (1 - L - tau_{k+1}) over B_k(tau_{k+1}) is literally:
-              alpha_{k+1}^7 * [ I(s_{k+1} / alpha_{k+1}) - I(s_k / alpha_{k+1}) ]!!
-        EVERY SINGLE TERM IS EXACT CLOSED-FORM RATIONAL ARITHMETIC WITH ZERO NEGATIVE CLIPPING LOSS!!
+    100% Zero-Float Pure-Integer Verification of a 7D 2D-dyadic split tree certificate.
+      - Replays the preorder split tree from root [0, 1]^2, structurally proving pairwise
+        interior-disjointness of all active dyadic leaves.
+      - Evaluates every slice in cleared-denominator pure Python integers, flooring each leaf
+        contribution to fixed denominator 10^30 (< 4e-26 total rounding loss across 40,000 leaves).
+      - When `c_hi_bound` is given, simultaneously accumulates an exact rational lower bound
+        `slope_c_Q` on d(F_tree)/dc over globally-convex slices (`delta_30(a_5, c_hi_bound) <= n_3`).
     """
-    Q6 = Fraction(12, 7)
-    R2 = Fraction(8, 5)
-    D_list = [Q6 - Fraction(2 * j, j + 1) for j in range(6)]
-    # Exact delta_0 < Q6 - sqrt(Q6 * R2) = 12/7 - sqrt(96/35):
-    SCALE = 10**12
-    # Upper rational bound on sqrt(96/35): ceil(isqrt(96 * 35 * SCALE^2)) / (35 * SCALE)
-    rad0 = Fraction(96, 35)
-    isq0 = math.isqrt((rad0.numerator * SCALE * SCALE + rad0.denominator - 1) // rad0.denominator)
-    sqrt_ub0 = Fraction(isq0 + 1, SCALE)
-    assert sqrt_ub0 * sqrt_ub0 > rad0
-    delta_0 = Q6 - sqrt_ub0
-    assert delta_0 > 0 and (Q6 - delta_0) ** 2 > Q6 * R2
+    assert a_list[:5] == [Fraction(0), Fraction(1), Fraction(4, 3), Fraction(3, 2), Fraction(8, 5)]
+    assert R2 == Fraction(8, 5)
+    K7 = int(cert["K7"])
+    assert K7 >= 1
+    splits = cert["splits"]
+    taus = cert["taus"]
 
-    total_ext = simplex_slab_integral_1_minus_L_Q(D_list, delta_0)
+    active_leaves = []
+    tau_idx = 0
+    stack = [(0, 0, 0, 0)]
+    for code in splits:
+        if not stack:
+            raise ValueError("Malformed 7D split tree: trailing codes")
+        d5, i5, d6, i6 = stack.pop()
+        if code == 0:
+            continue
+        elif code == 1:
+            active_leaves.append(((d5, i5, d6, i6), tuple(taus[tau_idx])))
+            tau_idx += 1
+        elif code == 2:
+            stack.append((d5 + 1, 2 * i5 + 1, d6, i6))
+            stack.append((d5 + 1, 2 * i5, d6, i6))
+        elif code == 3:
+            stack.append((d5, i5, d6 + 1, 2 * i6 + 1))
+            stack.append((d5, i5, d6 + 1, 2 * i6))
+        else:
+            raise ValueError(f"Invalid split code {code}")
+    assert not stack and tau_idx == len(taus), "Malformed 7D split tree"
 
-    # Disjoint slabs s_k in [delta_0, s_max] where s_{k+1} / alpha_{k+1} <= D_4 = 4/35
-    # Test what s_max satisfies s / (1 - sqrt(28*(8/5 - (12/7 - s)^2/(12/7)))) <= 4/35:
-    # At s = 0.088, tau ~ sqrt(28*(1.6 - (1.7143-0.088)^2/1.7143)) ~ sqrt(28*(1.6 - 1.5427)) ~ not < 1!
-    # Wait: 28 * (1.6 - 1.5427) = 1.60 > 1! So tau < 1 requires 28*(8/5 - (Q6 - s)^2/Q6) < 1,
-    # i.e. (Q6 - s)^2 / Q6 > 8/5 - 1/28 = 219/140 => s < 12/7 - sqrt(12/7 * 219/140) ~ 0.0775!
-    # And s / (1 - tau) <= D_4 = 4/35 = 0.1142857 holds up to s ~ 0.0685! Let's step cleanly and include every valid slab!
-    step = Fraction(1, 50000)  # 0.00002 step
-    s_cur = delta_0
-    slabs_used = 0
-    for _ in range(num_slabs * 25):
-        s_nxt = s_cur + step
-        q_lo = ((Q6 - s_nxt) ** 2) / Q6
-        deficit = R2 - q_lo
-        assert deficit > 0
-        rad = 28 * deficit
-        if rad >= 1:
-            break
-        # Strict rational upper bound tau_ub > sqrt(rad):
-        n_scaled = (rad.numerator * SCALE * SCALE) // rad.denominator
-        tau_ub = Fraction(math.isqrt(n_scaled) + 1, SCALE)
-        assert tau_ub * tau_ub > rad
-        if tau_ub >= 1:
-            break
-        alpha = 1 - tau_ub
-        if s_nxt / alpha > D_list[4]:
-            break
-        contrib = (alpha ** 7) * (
-            simplex_slab_integral_1_minus_L_Q(D_list, s_nxt / alpha)
-            - simplex_slab_integral_1_minus_L_Q(D_list, s_cur / alpha)
+    c14_30 = (30, 10, 5, 3)
+    c5_q = a_list[5] - a_list[4]
+    c6_q = a_list[6] - a_list[5]
+    c7_q = a_list[7] - a_list[6]
+    c6_hi_q = (c_hi_bound - a_list[5]) if c_hi_bound is not None else c6_q
+    c7_hi_q = (a_list[7] - c_hi_bound) if c_hi_bound is not None else c7_q
+    assert c5_q > 0 and c6_q > 0 and c7_q > 0 and c6_hi_q > 0 and c7_hi_q > 0
+
+    L_tail = math.lcm(5, c5_q.denominator, c6_q.denominator, c7_q.denominator, c6_hi_q.denominator, c7_hi_q.denominator)
+    R2_I = int(R2 * L_tail)
+    c5_I = int(c5_q * L_tail)
+    c6_I = int(c6_q * L_tail)
+    c7_I = int(c7_q * L_tail)
+    c6_hi_I = int(c6_hi_q * L_tail)
+    c7_hi_I = int(c7_hi_q * L_tail)
+    K7_sq = K7 * K7
+
+    SCALE = 10**9
+    SCALE2 = SCALE * SCALE
+    FLOOR_SCALE = 10**30
+    tau_cache: dict[tuple[int, ...], tuple] = {}
+
+    def get_tau_int_data(tau_tup: tuple[int, ...]) -> tuple:
+        if tau_tup in tau_cache:
+            return tau_cache[tau_tup]
+        assert len(tau_tup) == 4
+        for tk in tau_tup:
+            assert isinstance(tk, int) and tk > 0
+        n3 = c14_30[3] * tau_tup[3]
+        n2 = c14_30[2] * tau_tup[2] + n3
+        n1 = c14_30[1] * tau_tup[1] + n2
+        n0 = c14_30[0] * tau_tup[0] + n1
+        nodes_i = (n0, n1, n2, n3, 0)
+        P_i = []
+        L_P = 1
+        for i in range(5):
+            p = 1
+            ni = nodes_i[i]
+            for j in range(5):
+                if i != j:
+                    p *= (nodes_i[j] - ni)
+            assert p != 0
+            P_i.append(p)
+            L_P = math.lcm(L_P, abs(p))
+        M_i = tuple(L_P // p for p in P_i)
+        ns_30 = sum(c14_30[k] * tau_tup[k] * tau_tup[k] for k in range(4))
+        assert P_i[4] > 0
+        res = (nodes_i, M_i, L_P, ns_30, P_i[4])
+        tau_cache[tau_tup] = res
+        return res
+
+    total_floor_int = 0
+    slope_floor_int = 0
+
+    for (d5, i5, d6, i6), tau_tup in active_leaves:
+        S5 = 1 << d5
+        S6 = 1 << d6
+        assert 0 <= i5 < S5 and 0 <= i6 < S6
+        ip1 = i5 + 1
+        w5 = (
+            (ip1 ** 3) * (70 * S5**4 - 210 * ip1 * S5**3 + 252 * ip1**2 * S5**2 - 140 * ip1**3 * S5 + 30 * ip1**4)
+            - (i5 ** 3) * (70 * S5**4 - 210 * i5 * S5**3 + 252 * i5**2 * S5**2 - 140 * i5**3 * S5 + 30 * i5**4)
         )
-        assert contrib >= 0
-        total_ext += contrib
-        s_cur = s_nxt
-        slabs_used += 1
+        assert w5 > 0
+        w56_num = w5 * (2 * i6 + 1)
+        w56_den_K7 = (S5 ** 7) * 2 * (S6 * S6) * K7
 
+        nodes_i, M_i, L_P, ns_30, prod_n0123 = get_tau_int_data(tau_tup)
+        n0, n1, n2, n3, _ = nodes_i
+        _, M1, M2, M3, M4 = M_i
+
+        S5_sq = S5 * S5
+        S6_sq = S6 * S6
+        D_tail = L_tail * K7_sq * S5_sq * S6_sq
+        R2_scaled = R2_I * K7_sq * S5_sq * S6_sq
+        i5_sq = i5 * i5
+        i6_sq = i6 * i6
+        base_I = i5_sq * (c5_I * K7_sq * S6_sq + i6_sq * c6_I * K7_sq)
+        coef7_I = i5_sq * i6_sq * c7_I
+        if c_hi_bound is not None:
+            base_hi_I = i5_sq * (c5_I * K7_sq * S6_sq + i6_sq * c6_hi_I * K7_sq)
+            coef7_hi_I = i5_sq * i6_sq * c7_hi_I
+
+        rad_mul = 30 * ns_30 * SCALE2
+        den_d = SCALE * (S5 - i5)
+        den_d3 = den_d * den_d * den_d
+        den_d4 = den_d3 * den_d
+        n0_den = n0 * den_d
+        n1_den = n1 * den_d
+        n2_den = n2 * den_d
+        n3_den = n3 * den_d
+
+        leaf_num_sum = 0
+        full_ones = 0
+        leaf_slope_int = 0
+        if c_hi_bound is not None and i5 > 0 and i6 > 0:
+            # Common slope prefactor across j on this leaf (before multiplying by num_d^3 * (K7^2 - j^2) // s_int):
+            # slice_slope_exact = w_fac * [4 * num_d^3 / (prod_n0123 * den_d^3)] * [S5 / (S5 - i5)] * [15 * ns_30 * SCALE / s_int] * [i5^2 * i6^2 * (K7^2 - j^2) / (S5^2 * S6^2 * K7^2)]
+            slope_const_num = w56_num * 60 * ns_30 * SCALE * S5 * i5_sq * i6_sq * FLOOR_SCALE
+            slope_const_den = w56_den_K7 * prod_n0123 * den_d3 * (S5 - i5) * S5_sq * S6_sq * K7_sq
+
+        for j in range(K7):
+            j_sq = j * j
+            t_I = base_I + coef7_I * j_sq
+            if t_I >= R2_scaled:
+                full_ones += 1
+                continue
+            rem_I = R2_scaled - t_I
+            n_sc = (rad_mul * rem_I + D_tail - 1) // D_tail
+            s_int = math.isqrt(n_sc)
+            if s_int * s_int < n_sc:
+                s_int += 1
+            req_scaled = n0 * SCALE - s_int
+            if req_scaled <= 0:
+                continue
+            num_d = req_scaled * S5
+            if num_d >= n0_den:
+                full_ones += 1
+                continue
+            acc = M4 * (num_d ** 4)
+            if num_d > n3_den:
+                d3 = num_d - n3_den
+                acc += M3 * (d3 * d3 * d3 * d3)
+                if num_d > n2_den:
+                    d2 = num_d - n2_den
+                    acc += M2 * (d2 * d2 * d2 * d2)
+                    if num_d > n1_den:
+                        d1 = num_d - n1_den
+                        acc += M1 * (d1 * d1 * d1 * d1)
+            leaf_num_sum += acc
+
+            if c_hi_bound is not None and num_d <= n3_den and i5 > 0 and i6 > 0:
+                t_hi_I = base_hi_I + coef7_hi_I * j_sq
+                if t_hi_I < R2_scaled:
+                    rem_hi_I = R2_scaled - t_hi_I
+                    s_hi_floor = math.isqrt((rad_mul * rem_hi_I) // D_tail)
+                    if (n0 * SCALE - s_hi_floor) * S5 <= n3_den:
+                        sl_num = slope_const_num * (num_d * num_d * num_d) * (K7_sq - j_sq)
+                        sl_den = slope_const_den * s_int
+                        leaf_slope_int += sl_num // sl_den
+
+        LP_den4 = L_P * den_d4
+        leaf_tot_num = w56_num * (full_ones * LP_den4 + leaf_num_sum) * FLOOR_SCALE
+        leaf_tot_den = w56_den_K7 * LP_den4
+        total_floor_int += leaf_tot_num // leaf_tot_den
+        slope_floor_int += leaf_slope_int
+
+    return Fraction(total_floor_int, FLOOR_SCALE), Fraction(slope_floor_int, FLOOR_SCALE), len(active_leaves)
+
+
+def certify_7d_exact_Q() -> dict:
+    """
+    Certifies our sharp eta_7 = 1/4 + 40,000-leaf 2D-dyadic adapted-Cauchy-Schwarz /
+    5-node Curry-Schoenberg 7D bound:
+    0.3185235851586982 < 0.3186017819664813 (Dec 15 MIT live).
+    """
+    verify_curry_schoenberg_4d_identity_Q()
+    Q = Fraction(37, 21)
+    R2 = Fraction(8, 5)
+    a_nm2, b_hi, a_nm1, c_hi, x_lo, x_max, kappa, t4_cos = verify_short_simplex_and_turn_budget_Q(7, Q)
+
+    # Case 2 (k = 4, m = 1) is geometrically impossible in 7D:
+    assert 2 * x_max - 1 < t4_cos
+
+    cert_path = Path(__file__).resolve().parent / "certificates" / "cert_voronoi_7d_2dtree.json.xz"
+    cert_data = json.loads(lzma.decompress(cert_path.read_bytes()).decode("utf-8"))
+    assert Fraction(cert_data["R2"]) == R2 and Fraction(cert_data["Q7"]) == Q
+
+    a7_ord = [Fraction(2 * i, i + 1) for i in range(8)]
+    a7_lng = [Fraction(2 * i, i + 1) for i in range(7)] + [Q]
+
+    f_ord, _, leaves_ord = verify_7d_2dtree_pure_int_Q(a7_ord, R2, cert_data["ord_tree"])
+    c_max_1d = a_nm1 + (x_max - Fraction(1, 2)) * (Q - b_hi)
+    f_long, slope_c, leaves_lng = verify_7d_2dtree_pure_int_Q(a7_lng, R2, cert_data["lng_tree"], c_hi_bound=c_max_1d)
+
+    df_base = f_long - f_ord
+    assert df_base > 0
+
+    # Zero-grid 1-shot algebraic verification of sharp eta_7 = 1/4 on Case 1 (k - m <= 2):
+    # For all valid (b, c) with u = x - 1/2 in [0, x_max - 1/2], c - a_6 >= u * (Q - b_hi), so
+    # f_{7,long}(b, c) >= f_long + K_x * u with K_x = slope_c * (Q - b_hi), and l(1/2 + u) >= 1/2 - (4/3) u^2
+    # (valid for all |u| <= sqrt(3)/4, checked via u_max^2 <= 3/16). Thus
+    # l(x) * (2 * df(b, c) - df_base) - (1/2) * df_base >= u * [K_x - (4/3) u_max df_base - (8/3) K_x u_max^2] >= 0!
+    u_max = x_max - Fraction(1, 2)
+    assert u_max * u_max <= Fraction(3, 16)
+    K_x = slope_c * (Q - b_hi)
+    assert Fraction(4, 3) * u_max * df_base + Fraction(8, 3) * K_x * (u_max * u_max) <= K_x
+
+    eta = Fraction(1, 4)
+    p_mix = f_ord + eta * df_base
     U_li = Fraction(7968534799, 25000000000)
-    ub_exact = U_li * (1 - total_ext)
-    assert ub_exact < Fraction("0.3186344458845911")
+    ub_exact = U_li * (1 - p_mix)
+    assert ub_exact < Fraction(MIT_LIVE_4_TO_7_STR[7])
     return {
         "n": 7,
-        "delta_0": str(delta_0),
-        "s_end": str(s_cur),
-        "slabs_used": slabs_used,
-        "f_ext": str(total_ext),
-        "f_ext_float": float(total_ext),
+        "Q": str(Q),
+        "x_lo": str(x_lo),
+        "x_hi": str(x_max),
+        "kappa": str(kappa),
+        "t4_cos": str(t4_cos),
+        "eta": str(eta),
+        "eta_float": float(eta),
+        "active_leaves_ord": leaves_ord,
+        "active_leaves_lng": leaves_lng,
+        "K7_slices": int(cert_data["ord_tree"]["K7"]),
+        "f_ord": str(f_ord),
+        "f_ord_float": float(f_ord),
+        "f_long": str(f_long),
+        "f_long_float": float(f_long),
+        "slope_x": str(K_x),
+        "f_ext": str(p_mix),
+        "f_ext_float": float(p_mix),
         "ub_exact": ub_exact,
         "ub_exact_str": str(ub_exact),
         "ub_float": float(ub_exact),
-        "mit_live": 0.3186344458845911,
+        "mit_live": float(Fraction(MIT_LIVE_4_TO_7_STR[7])),
     }
 
 
-def main():
+def main() -> None:
     r4 = certify_4d_exact_Q()
     r5 = certify_5d_exact_Q()
     r6 = certify_6d_exact_Q()
@@ -550,12 +899,12 @@ def main():
     for r in (r4, r5, r6, r7):
         r_clean = {k: v for k, v in r.items() if k != "ub_exact"}
         report.append(r_clean)
-        diff = r["ub_float"] - r["mit_live"]
+        diff = float(r["ub_exact"] - Fraction(MIT_LIVE_4_TO_7_STR[r["n"]]))
         print(
-            f"n={r['n']} | MIT_live={r['mit_live']:.15f} | OUR_EXACT_Q={r['ub_float']:.15f} | diff={diff:+.15e} [VERIFIED EXACT Q]"
+            f"n={r['n']} | MIT_live={MIT_LIVE_4_TO_7_STR[r['n']]} | OUR_EXACT_Q={r['ub_float']:.16f} | diff={diff:+.6e} [VERIFIED ZERO-FLOAT Q]"
         )
-    out_p = Path(__file__).parent / "voronoi_exterior_4_to_7_report.json"
-    out_p.write_text(json.dumps({"verified_exact_Q": True, "records_4_to_7": report}, indent=2))
+    out_p = Path(__file__).resolve().parent / "voronoi_exterior_4_to_7_report.json"
+    out_p.write_text(json.dumps({"verified_exact_Q": True, "records_4_to_7": report}, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {out_p}")
 
 

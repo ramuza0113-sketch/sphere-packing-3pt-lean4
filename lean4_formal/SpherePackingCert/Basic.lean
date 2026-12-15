@@ -3,7 +3,7 @@ Copyright (c) 2026 Katsutoshi Hashimoto. All rights reserved.
 Released under MIT license.
 
 Pure-Kernel Zero-Dependency Lean 4 Formalization for Dimensionless Rational Euclidean
-and Lattice Sphere Packing Bounds (13 Core General Theorems):
+and Lattice Sphere Packing Bounds (15 Core General Theorems):
   1. Structural Binary-Splitting Range Quantifier (`allRangeFuel`, `allRangeFuel_iff`)
   2. Exact Integer Pivoted `LDL^T` & Scaled Diagonally Dominant (`SDD-SOS`) Positivity
      (`intSOS_quadForm_nonneg`, `sdd_bilinear_nonneg`, `intSDDSOS_quadForm_nonneg`)
@@ -16,6 +16,8 @@ and Lattice Sphere Packing Bounds (13 Core General Theorems):
   7. Coupled Acute Delaunay Subface Circumradius Increment (`nestedCircumradius_diff_bound`)
   8. Cyclic Three-Point Center-Averaging Double-Sum Cancellation & Multi-Kernel Multi-Shell
      Periodic Sphere-Packing Theorem (`cyclicKernel_doubleSum_bound`, `cyclicThreePoint_sound`)
+  9. Cumulative Tail-Square Orthogonal-Increment Identity & Sharp `1/4` Voronoi 2-Face
+     Transition-Chain Exterior-Gain Soundness (`tailSum_quadForm_eq`, `transitionPair_quarter_gain_bound`)
 
 Zero external dependencies (pure Lean 4 `Init`), zero `sorry`, zero `native_decide`, zero custom axioms.
 -/
@@ -1159,6 +1161,169 @@ theorem cyclicThreePoint_sound
     omega
   have hNpos : (0 : Int) < (N : Int) := by omega
   have hSub := nonneg_of_pos_mul_nonneg hNpos hCancel
+  omega
+
+-- ============================================================================
+-- Section 9: Cumulative Tail-Square Identity & Sharp 1/4 Voronoi 2-Face Gain
+-- ============================================================================
+
+/-- Cumulative tail sum `T_{k+1} = sum_{i = k+1}^{m-1} lam(i)` over `0 <= i < m`. -/
+def tailSumAfter (m : Nat) (lam : Nat → Int) (k : Nat) : Int :=
+  sumRange m (fun i => if k < i then lam i else 0)
+
+theorem min_cutoff_step (a : Nat → Int) (r i j : Nat) :
+    a (Nat.min (r + 1) (Nat.min i j)) =
+      a (Nat.min r (Nat.min i j)) +
+      (a (r + 1) - a r) * (if r < i then (1 : Int) else 0) * (if r < j then (1 : Int) else 0) := by
+  by_cases hi : r < i
+  · by_cases hj : r < j
+    · have h1 : Nat.min (r + 1) (Nat.min i j) = r + 1 := by unfold Nat.min; omega
+      have h2 : Nat.min r (Nat.min i j) = r := by unfold Nat.min; omega
+      simp [hi, hj, h1, h2]
+      omega
+    · have h1 : Nat.min (r + 1) (Nat.min i j) = Nat.min i j := by unfold Nat.min; omega
+      have h2 : Nat.min r (Nat.min i j) = Nat.min i j := by unfold Nat.min; omega
+      simp [hi, hj, h1, h2]
+  · have h1 : Nat.min (r + 1) (Nat.min i j) = Nat.min i j := by unfold Nat.min; omega
+    have h2 : Nat.min r (Nat.min i j) = Nat.min i j := by unfold Nat.min; omega
+    simp [hi, h1, h2]
+
+theorem tailSumAfter_outer_eq (m : Nat) (lam : Nat → Int) (r : Nat) (c : Int) :
+    sumRange m (fun i => sumRange m (fun j =>
+      (c * (if r < i then (1 : Int) else 0) * (if r < j then (1 : Int) else 0)) * lam i * lam j)) =
+    c * (tailSumAfter m lam r * tailSumAfter m lam r) := by
+  unfold tailSumAfter
+  have hEntry : ∀ i j,
+      (c * (if r < i then (1 : Int) else 0) * (if r < j then (1 : Int) else 0)) * lam i * lam j =
+      c * ((if r < i then lam i else 0) * (if r < j then lam j else 0)) := by
+    intro i j
+    by_cases hi : r < i <;> by_cases hj : r < j <;> simp [hi, hj, Int.mul_assoc]
+  have hRow : ∀ i,
+      sumRange m (fun j =>
+        (c * (if r < i then (1 : Int) else 0) * (if r < j then (1 : Int) else 0)) * lam i * lam j) =
+      c * ((if r < i then lam i else 0) * sumRange m (fun j => if r < j then lam j else 0)) := by
+    intro i
+    rw [sumRange_congr m (fun j _ => hEntry i j), sumRange_mul_left, sumRange_mul_left]
+  rw [sumRange_congr m (fun i _ => hRow i), sumRange_mul_left, sumRange_mul_right]
+
+theorem tailSum_quadForm_cutoff (m : Nat) (a : Nat → Int) (lam : Nat → Int) (ha0 : a 0 = 0) :
+    ∀ r : Nat,
+      sumRange m (fun i => sumRange m (fun j => a (Nat.min r (Nat.min i j)) * lam i * lam j)) =
+      sumRange r (fun k => (a (k + 1) - a k) * (tailSumAfter m lam k * tailSumAfter m lam k))
+  | 0 => by
+    simp only [sumRange]
+    have hRow0 : ∀ i, sumRange m (fun j => a (Nat.min 0 (Nat.min i j)) * lam i * lam j) = 0 := by
+      intro i
+      have h0 : ∀ j, a (Nat.min 0 (Nat.min i j)) * lam i * lam j = 0 := by
+        intro j
+        have hm0 : Nat.min 0 (Nat.min i j) = 0 := by unfold Nat.min; omega
+        rw [hm0, ha0]
+        simp
+      rw [sumRange_congr m (fun j _ => h0 j)]
+      exact sumRange_zero m
+    rw [sumRange_congr m (fun i _ => hRow0 i)]
+    exact sumRange_zero m
+  | r + 1 => by
+    have hSplitRow : ∀ i,
+        sumRange m (fun j => a (Nat.min (r + 1) (Nat.min i j)) * lam i * lam j) =
+        sumRange m (fun j => a (Nat.min r (Nat.min i j)) * lam i * lam j) +
+        sumRange m (fun j =>
+          ((a (r + 1) - a r) * (if r < i then (1 : Int) else 0) * (if r < j then (1 : Int) else 0)) *
+            lam i * lam j) := by
+      intro i
+      rw [← sumRange_add]
+      apply sumRange_congr m
+      intro j _
+      rw [min_cutoff_step a r i j, Int.add_mul, Int.add_mul]
+    rw [sumRange_congr m (fun i _ => hSplitRow i), sumRange_add,
+        tailSum_quadForm_cutoff m a lam ha0 r,
+        tailSumAfter_outer_eq m lam r (a (r + 1) - a r)]
+    rfl
+
+/-- **Theorem 12 (Exact Cumulative Tail-Square Orthogonal-Increment Identity)**:
+    For every dimension `n`, sequence `a : Nat -> Int` with `a 0 = 0`, and barycentric weights
+    `lam : Nat -> Int` on `{0, ..., n}`, the flag comparator quadratic form equals the diagonal
+    sum of cumulative tail squares:
+    `sum_{i=0}^n sum_{j=0}^n a(min(i, j)) * lam_i * lam_j = sum_{k=0}^{n-1} (a(k+1) - a(k)) * T_{k+1}^2`. -/
+theorem tailSum_quadForm_eq (n : Nat) (a : Nat → Int) (lam : Nat → Int) (ha0 : a 0 = 0) :
+    sumRange (n + 1) (fun i => sumRange (n + 1) (fun j => a (Nat.min i j) * lam i * lam j)) =
+    sumRange n (fun k => (a (k + 1) - a k) * (tailSumAfter (n + 1) lam k * tailSumAfter (n + 1) lam k)) := by
+  rw [← tailSum_quadForm_cutoff (n + 1) a lam ha0 n]
+  apply sumRange_congr (n + 1)
+  intro i hi
+  apply sumRange_congr (n + 1)
+  intro j hj
+  have hmin : Nat.min i j = Nat.min n (Nat.min i j) := by unfold Nat.min; omega
+  rw [← hmin]
+
+/-- **Theorem 13 (Sharp `1/4` Voronoi 2-Face Transition-Pair Exterior-Gain Soundness)**:
+    In units of `(Q_n - b) / (2 * S)` (`S > 0`), let `A_int <= 2 * S` be the interior short-short
+    area associated with a pair of short-to-long transition edges, let `l1, l2` be the upper bounds
+    on the two transition short half-triangles, and let `L1 >= l1, L2 >= l2` be the lower bounds
+    on the two paired transition long half-triangles with exterior gains `df1 >= df_base >= 0` and
+    `df2 >= df_base >= 0`. If `S * df_base <= 2 * l_i * (2 * df_i - df_base)` for `i = 1, 2`,
+    then the transition chain achieves at least `1/4 * df_base` per unit area:
+    `(A_int + l1 + L1 + l2 + L2) * df_base <= 4 * (L1 * df1 + L2 * df2)`. -/
+theorem transitionPair_quarter_gain_bound
+    (S A_int l1 L1 l2 L2 df1 df2 df_base : Int)
+    (hBaseNn : 0 ≤ df_base)
+    (hInt : A_int ≤ 2 * S)
+    (hL1 : l1 ≤ L1)
+    (hL2 : l2 ≤ L2)
+    (hDf1 : df_base ≤ df1)
+    (hDf2 : df_base ≤ df2)
+    (hTr1 : S * df_base ≤ 2 * l1 * (2 * df1 - df_base))
+    (hTr2 : S * df_base ≤ 2 * l2 * (2 * df2 - df_base)) :
+    (A_int + l1 + L1 + l2 + L2) * df_base ≤ 4 * (L1 * df1 + L2 * df2) := by
+  have hIntMul : A_int * df_base ≤ (2 * S) * df_base := by
+    have h1 : 0 ≤ (2 * S - A_int) * df_base := Int.mul_nonneg (by omega) hBaseNn
+    rw [Int.sub_mul] at h1
+    omega
+  have hExpand1 : 2 * l1 * (2 * df1 - df_base) = 4 * (l1 * df1) - 2 * (l1 * df_base) := by
+    rw [Int.mul_sub]
+    have p1 : (2 * l1) * (2 * df1) = 4 * (l1 * df1) := by
+      simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      rfl
+    have p2 : (2 * l1) * df_base = 2 * (l1 * df_base) := by rw [Int.mul_assoc]
+    rw [p1, p2]
+  have hExpand2 : 2 * l2 * (2 * df2 - df_base) = 4 * (l2 * df2) - 2 * (l2 * df_base) := by
+    rw [Int.mul_sub]
+    have p1 : (2 * l2) * (2 * df2) = 4 * (l2 * df2) := by
+      simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      rfl
+    have p2 : (2 * l2) * df_base = 2 * (l2 * df_base) := by rw [Int.mul_assoc]
+    rw [p1, p2]
+  have hExtra1 : (L1 - l1) * df_base ≤ 4 * ((L1 - l1) * df1) := by
+    have hDiffNn : 0 ≤ 4 * df1 - df_base := by omega
+    have hProd : 0 ≤ (L1 - l1) * (4 * df1 - df_base) := Int.mul_nonneg (by omega) hDiffNn
+    rw [Int.mul_sub] at hProd
+    have h4 : (L1 - l1) * (4 * df1) = 4 * ((L1 - l1) * df1) := by
+      simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    rw [h4] at hProd
+    omega
+  have hExtra2 : (L2 - l2) * df_base ≤ 4 * ((L2 - l2) * df2) := by
+    have hDiffNn : 0 ≤ 4 * df2 - df_base := by omega
+    have hProd : 0 ≤ (L2 - l2) * (4 * df2 - df_base) := Int.mul_nonneg (by omega) hDiffNn
+    rw [Int.mul_sub] at hProd
+    have h4 : (L2 - l2) * (4 * df2) = 4 * ((L2 - l2) * df2) := by
+      simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    rw [h4] at hProd
+    omega
+  rw [Int.sub_mul] at hExtra1 hExtra2
+  have hL1Split : 4 * ((L1 - l1) * df1) = 4 * (L1 * df1) - 4 * (l1 * df1) := by
+    rw [Int.sub_mul, Int.mul_sub]
+  have hL2Split : 4 * ((L2 - l2) * df2) = 4 * (L2 * df2) - 4 * (l2 * df2) := by
+    rw [Int.sub_mul, Int.mul_sub]
+  rw [hL1Split] at hExtra1
+  rw [hL2Split] at hExtra2
+  have hLhsDist :
+      (A_int + l1 + L1 + l2 + L2) * df_base =
+      A_int * df_base + l1 * df_base + L1 * df_base + l2 * df_base + L2 * df_base := by
+    simp only [Int.add_mul]
+  have h2S : (2 * S) * df_base = S * df_base + S * df_base := by
+    have h2 : (2 : Int) * S = S + S := by omega
+    rw [h2, Int.add_mul]
+  rw [hLhsDist, Int.mul_add (4 : Int) (L1 * df1) (L2 * df2)]
   omega
 
 end SpherePackingCert
