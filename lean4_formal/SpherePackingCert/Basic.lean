@@ -3,7 +3,7 @@ Copyright (c) 2026 Katsutoshi Hashimoto. All rights reserved.
 Released under MIT license.
 
 Pure-Kernel Zero-Dependency Lean 4 Formalization for Dimensionless Rational Euclidean
-and Lattice Sphere Packing Bounds (15 Core General Theorems):
+and Lattice Sphere Packing Bounds (17 Core General Theorems):
   1. Structural Binary-Splitting Range Quantifier (`allRangeFuel`, `allRangeFuel_iff`)
   2. Exact Integer Pivoted `LDL^T` & Scaled Diagonally Dominant (`SDD-SOS`) Positivity
      (`intSOS_quadForm_nonneg`, `sdd_bilinear_nonneg`, `intSDDSOS_quadForm_nonneg`)
@@ -16,8 +16,10 @@ and Lattice Sphere Packing Bounds (15 Core General Theorems):
   7. Coupled Acute Delaunay Subface Circumradius Increment (`nestedCircumradius_diff_bound`)
   8. Cyclic Three-Point Center-Averaging Double-Sum Cancellation & Multi-Kernel Multi-Shell
      Periodic Sphere-Packing Theorem (`cyclicKernel_doubleSum_bound`, `cyclicThreePoint_sound`)
-  9. Cumulative Tail-Square Orthogonal-Increment Identity & Sharp `1/4` Voronoi 2-Face
-     Transition-Chain Exterior-Gain Soundness (`tailSum_quadForm_eq`, `transitionPair_quarter_gain_bound`)
+  9. Cumulative Tail-Square Orthogonal-Increment Identity, Transition-Pair & Closed-Quad
+     Radial-Stretch Identities, and Telescopic `2 * pi` Polar-Sector Accounting
+     (`tailSum_quadForm_eq`, `transitionPair_quarter_gain_bound`,
+      `closedQuad_rho_excess_nonneg`, `telescopic_long_sector_weight_bound`)
 
 Zero external dependencies (pure Lean 4 `Init`), zero `sorry`, zero `native_decide`, zero custom axioms.
 -/
@@ -1324,6 +1326,74 @@ theorem transitionPair_quarter_gain_bound
     have h2 : (2 : Int) * S = S + S := by omega
     rw [h2, Int.add_mul]
   rw [hLhsDist, Int.mul_add (4 : Int) (L1 * df1) (L2 * df2)]
+  omega
+
+/-- **Theorem 14 (Closed-Quadrilateral Radial-Stretch Excess Positivity)**:
+    For cleared-denominator edge ratio `R / S >= 1` (`0 <= S <= R`) and half-angle tangent
+    `t / u >= 0` (`0 <= t`, `0 <= u`), the radial-stretched vertex excess
+    `R * t * (R * (u^2 + t^2) - 2 * S * u^2)` always dominates the baseline `rho = 1`
+    excess `S^2 * t * (t^2 - u^2)` via the exact sum-of-squares factorization
+    `t * ((R - S) * (R + S) * t^2 + (R - S)^2 * u^2) >= 0`. -/
+theorem closedQuad_rho_excess_nonneg
+    (R S t u : Int)
+    (hS : 0 ≤ S)
+    (hRS : S ≤ R)
+    (ht : 0 ≤ t) :
+    S * S * t * (t * t - u * u) ≤ R * t * (R * (u * u + t * t) - 2 * S * (u * u)) := by
+  have hFactor :
+      R * t * (R * (u * u + t * t) - 2 * S * (u * u)) - S * S * t * (t * t - u * u) =
+      t * ((R - S) * (R + S) * (t * t) + (R - S) * (R - S) * (u * u)) := by
+    have hInner :
+        R * (R * (u * u + t * t) - 2 * S * (u * u)) - S * S * (t * t - u * u) =
+        (R - S) * (R + S) * (t * t) + (R - S) * (R - S) * (u * u) := by
+      have e1 : R * (R * (u * u + t * t) - 2 * S * (u * u)) =
+          R * R * (u * u) + R * R * (t * t) - R * (2 * S * (u * u)) := by
+        rw [Int.mul_sub, Int.mul_add, Int.mul_add]
+        simp only [Int.mul_assoc]
+      have e2 : S * S * (t * t - u * u) = S * S * (t * t) - S * S * (u * u) := by
+        rw [Int.mul_sub]
+      have e3 : (R - S) * (R + S) = R * R - S * S := by
+        rw [Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_comm S R]
+        omega
+      have e4 : (R - S) * (R - S) = R * R - 2 * (R * S) + S * S := by
+        rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.mul_comm S R]
+        omega
+      have e5 : R * (2 * S * (u * u)) = 2 * (R * S) * (u * u) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      rw [e1, e2, e3, e4, e5, Int.sub_mul, Int.add_mul, Int.sub_mul]
+      omega
+    have hPull :
+        R * t * (R * (u * u + t * t) - 2 * S * (u * u)) - S * S * t * (t * t - u * u) =
+        t * (R * (R * (u * u + t * t) - 2 * S * (u * u)) - S * S * (t * t - u * u)) := by
+      have p1 : R * t * (R * (u * u + t * t) - 2 * S * (u * u)) =
+          t * (R * (R * (u * u + t * t) - 2 * S * (u * u))) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      have p2 : S * S * t * (t * t - u * u) = t * (S * S * (t * t - u * u)) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      rw [p1, p2, ← Int.mul_sub]
+    rw [hPull, hInner]
+  have hTerm1 : 0 ≤ (R - S) * (R + S) * (t * t) :=
+    Int.mul_nonneg (Int.mul_nonneg (by omega) (by omega)) (sq_nonneg t)
+  have hTerm2 : 0 ≤ (R - S) * (R - S) * (u * u) :=
+    Int.mul_nonneg (sq_nonneg (R - S)) (sq_nonneg u)
+  have hProd : 0 ≤ t * ((R - S) * (R + S) * (t * t) + (R - S) * (R - S) * (u * u)) :=
+    Int.mul_nonneg ht (Int.add_nonneg hTerm1 hTerm2)
+  omega
+
+/-- **Theorem 15 (Telescopic `2 * pi` Polar-Sector Long-Area Weight Lower Bound)**:
+    Around the 2-face pivot `p_{n-2}`, if the short-vertex turns satisfy `Theta_s <= Theta_hi`,
+    the remaining long-long central angle satisfies `0 <= Gamma_rem` with exact polar partition
+    `Theta_s + B_tr + Gamma_rem = P2`, and the transition long half-triangle tangents `T_tr`
+    satisfy `T_lo <= T_tr` and `E_lo <= T_tr - B_tr`, then the total normalized long-region
+    weight `T_tr + Gamma_rem` dominates `max(T_lo, E_lo + P2 - Theta_hi)`. -/
+theorem telescopic_long_sector_weight_bound
+    (Theta_s Theta_hi B_tr Gamma_rem P2 T_tr T_lo E_lo : Int)
+    (hTh : Theta_s ≤ Theta_hi)
+    (hGam : 0 ≤ Gamma_rem)
+    (hPart : Theta_s + B_tr + Gamma_rem = P2)
+    (hTlo : T_lo ≤ T_tr)
+    (hExc : E_lo ≤ T_tr - B_tr) :
+    T_lo ≤ T_tr + Gamma_rem ∧ E_lo + P2 - Theta_hi ≤ T_tr + Gamma_rem := by
   omega
 
 end SpherePackingCert

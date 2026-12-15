@@ -1,6 +1,6 @@
 import SpherePackingCert
 
--- Core general theorems in SpherePackingCert.Basic (15 declarations)
+-- Core general theorems in SpherePackingCert.Basic (17 declarations)
 #print axioms SpherePackingCert.allRangeFuel_iff
 #print axioms SpherePackingCert.intSOS_quadForm_nonneg
 #print axioms SpherePackingCert.sdd_bilinear_nonneg
@@ -16,6 +16,8 @@ import SpherePackingCert
 #print axioms SpherePackingCert.cyclicThreePoint_sound
 #print axioms SpherePackingCert.tailSum_quadForm_eq
 #print axioms SpherePackingCert.transitionPair_quarter_gain_bound
+#print axioms SpherePackingCert.closedQuad_rho_excess_nonneg
+#print axioms SpherePackingCert.telescopic_long_sector_weight_bound
 
 -- Theorem 1.1 Q-SOS certificate & strict-improvement theorems (36 declarations)
 #print axioms SpherePackingCert.cert_A0_n4_check

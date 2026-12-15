@@ -5,7 +5,7 @@ Reads verified `.json.xz` rational certificates and verified JSON reports:
   - `voronoi_exterior_4_to_7_report.json` (4 Coupled Voronoi exterior Q-certificates, n in {4, 5, 6, 7})
   - `cyclic_9_to_48_world_records_report.json` (39 Multi-kernel multi-shell cyclic Q-certificates, n in {9..23, 25..48})
 (ZERO manual transcription per GEMINI.md Rule 5-6) and generates `lean4_formal/SpherePackingCert/WorldRecords.lean`
-and `lean4_formal/scripts/verify_axioms.lean` (94 audited declarations total, zero `sorry`, zero `native_decide`,
+and `lean4_formal/scripts/verify_axioms.lean` (96 audited declarations total, zero `sorry`, zero `native_decide`,
 zero custom axioms).
 """
 
@@ -226,7 +226,7 @@ def main() -> None:
     ax_lines: list[str] = [
         "import SpherePackingCert",
         "",
-        "-- Core general theorems in SpherePackingCert.Basic (15 declarations)",
+        "-- Core general theorems in SpherePackingCert.Basic (17 declarations)",
         "#print axioms SpherePackingCert.allRangeFuel_iff",
         "#print axioms SpherePackingCert.intSOS_quadForm_nonneg",
         "#print axioms SpherePackingCert.sdd_bilinear_nonneg",
@@ -242,6 +242,8 @@ def main() -> None:
         "#print axioms SpherePackingCert.cyclicThreePoint_sound",
         "#print axioms SpherePackingCert.tailSum_quadForm_eq",
         "#print axioms SpherePackingCert.transitionPair_quarter_gain_bound",
+        "#print axioms SpherePackingCert.closedQuad_rho_excess_nonneg",
+        "#print axioms SpherePackingCert.telescopic_long_sector_weight_bound",
         "",
         "-- Theorem 1.1 Q-SOS certificate & strict-improvement theorems (36 declarations)",
     ]
@@ -262,7 +264,7 @@ def main() -> None:
     ax_path = ax_dir / "verify_axioms.lean"
     ax_path.write_text("\n".join(ax_lines), encoding="utf-8")
 
-    total_decls = 15 + 3 * len(records) + len(mit_dims_all)
+    total_decls = 17 + 3 * len(records) + len(mit_dims_all)
     print(f"Emitted {wr_lean} and {ax_path} ({total_decls} audited declarations across {len(mit_dims_all)} MIT-beating dimensions).")
 
 
